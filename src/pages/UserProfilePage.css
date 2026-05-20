@@ -1,0 +1,487 @@
+.profile-page {
+  padding-top:    1.5rem;
+  padding-bottom: 2rem;
+}
+
+/* ── Header card ── */
+.profile-header {
+  display:     flex;
+  align-items: flex-start;
+  gap:         1.5rem;
+  margin-bottom: 2rem;
+  flex-wrap:   wrap;
+  border:      1px dashed var(--clr-border);
+}
+
+.profile-avatar {
+  width:         80px;
+  min-width:     80px;
+  height:        80px;
+  border-radius: 50%;
+  background:    linear-gradient(135deg, var(--clr-accent), var(--clr-accent2));
+  display:       flex;
+  align-items:   center;
+  justify-content: center;
+  font-family:   var(--font-display);
+  font-size:     2rem;
+  letter-spacing: 2px;
+  color:         #fff;
+  flex-shrink:   0;
+  border:        2px solid rgba(255, 255, 255, 0.22);
+}
+
+.profile-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-family:   var(--font-display);
+  font-size:     clamp(1.4rem, 4vw, 2rem);
+  letter-spacing: 2px;
+  color:         var(--clr-text);
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+}
+
+.profile-bio {
+  font-size:     0.9rem;
+  color:         var(--clr-muted);
+  margin-bottom: 0.85rem;
+  max-width:     480px;
+}
+
+.profile-stats-row {
+  display:   flex;
+  gap:       1.5rem;
+  flex-wrap: wrap;
+}
+
+.profile-stat {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+}
+.profile-stat strong {
+  font-size:   1.2rem;
+  font-weight: 700;
+  color:       var(--clr-text);
+  line-height: 1;
+}
+.profile-stat span {
+  font-size: 0.75rem;
+  color:     var(--clr-muted);
+  white-space: nowrap;
+}
+
+.profile-action {
+  display:     flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+}
+
+.profile-log-count {
+  display:       inline-block;
+  margin-left:   0.75rem;
+  font-family:   var(--font-body);
+  font-size:     0.82rem;
+  font-weight:   400;
+  color:         var(--clr-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  vertical-align: middle;
+}
+
+.profile-favorite-comic {
+  margin-bottom: 1rem;
+}
+
+.profile-favorite-edit {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+}
+
+.profile-favorite-view {
+  color: var(--clr-text);
+  font-size: 0.95rem;
+}
+
+.profile-favorite-message {
+  margin-top: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--clr-muted);
+}
+
+.profile-public-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 1rem;
+}
+
+.profile-public-block h3 {
+  margin-bottom: 0.55rem;
+}
+
+.profile-public-empty {
+  color: var(--clr-muted);
+  font-size: 0.88rem;
+}
+
+.profile-public-list {
+  list-style: none;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.profile-public-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.65rem;
+  border-bottom: 1px dashed var(--clr-border);
+  padding-bottom: 0.35rem;
+}
+
+.profile-public-list span {
+  color: var(--clr-muted);
+  font-size: 0.8rem;
+}
+
+/* ── Mobile ── */
+@media (max-width: 600px) {
+  .profile-header {
+    flex-direction: column;
+    align-items:    center;
+    text-align:     center;
+    gap:            1rem;
+  }
+
+  .profile-stats-row {
+    justify-content: center;
+    gap: 1.2rem;
+  }
+
+  .profile-bio {
+    text-align: center;
+  }
+
+  .profile-action {
+    justify-content: center;
+    width: 100%;
+  }
+
+  .profile-action .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .profile-favorite-edit {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-public-sections {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ── TAB NAVIGATION (NEW)
+   ════════════════════════════════════════════════════════════════ */
+
+.profile-tabs-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 2px solid var(--clr-border);
+  overflow-x: auto;
+}
+
+.profile-tab {
+  flex: 0 0 auto;
+  padding: 0.75rem 1.25rem;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--clr-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.profile-tab:hover {
+  color: var(--clr-text);
+  background-color: rgba(29, 155, 240, 0.08);
+}
+
+.profile-tab.active {
+  color: var(--clr-accent);
+  border-bottom-color: var(--clr-accent);
+  background: rgba(29, 155, 240, 0.08);
+}
+
+.profile-tab .tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--clr-accent);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.15rem 0.4rem;
+  border-radius: 50%;
+  min-width: 1.2rem;
+  height: 1.2rem;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ── TAB CONTENT
+   ════════════════════════════════════════════════════════════════ */
+
+.profile-tabs-content {
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Read Lists Tab ── */
+
+.profile-readlists-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.profile-readlist-item {
+  padding: 1rem;
+  background-color: var(--clr-surface2);
+  border: 1px solid var(--clr-border);
+  border-radius: 0.5rem 0.8rem 0.45rem 0.65rem;
+  transition: all 0.2s ease;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.profile-readlist-item:hover {
+  border-color: var(--clr-accent);
+  background-color: rgba(29, 155, 240, 0.05);
+}
+
+.readlist-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.readlist-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--clr-text);
+  line-height: 1.3;
+  margin: 0;
+}
+
+.readlist-count {
+  display: inline-block;
+  background-color: var(--clr-accent2);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.5rem;
+  border-radius: 0.35rem;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.readlist-description {
+  font-size: 0.9rem;
+  color: var(--clr-muted);
+  margin: 0.5rem 0;
+  line-height: 1.4;
+}
+
+.readlist-items {
+  list-style: none;
+  margin: 0.75rem 0 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.readlist-item-entry {
+  padding: 0.35rem 0.5rem;
+  background-color: rgba(29, 155, 240, 0.08);
+  border-radius: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--clr-text);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-issue {
+  flex-shrink: 0;
+  color: var(--clr-accent);
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+
+.readlist-item-more {
+  padding: 0.5rem 0.5rem;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--clr-muted);
+  font-style: italic;
+}
+
+/* ── Journals Tab ── */
+
+.profile-journals-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+}
+
+.profile-journal-item {
+  padding: 1.2rem;
+  background-color: var(--clr-surface2);
+  border: 1px solid var(--clr-border);
+  border-radius: 0.5rem;
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.profile-journal-item:hover {
+  border-color: var(--clr-accent);
+  background-color: rgba(29, 155, 240, 0.05);
+}
+
+.journal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.journal-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--clr-text);
+  margin: 0;
+  line-height: 1.3;
+  flex: 1;
+}
+
+.journal-date {
+  flex-shrink: 0;
+  font-size: 0.78rem;
+  color: var(--clr-muted);
+  white-space: nowrap;
+}
+
+.journal-comic {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background-color: rgba(249, 24, 128, 0.1);
+  border-radius: 0.3rem;
+  border-left: 3px solid var(--clr-accent2);
+}
+
+.journal-comic-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--clr-text);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.journal-issue {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--clr-accent2);
+  font-weight: 700;
+}
+
+.journal-body {
+  font-size: 0.9rem;
+  color: var(--clr-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ── RESPONSIVE
+   ════════════════════════════════════════════════════════════════ */
+
+@media (max-width: 900px) {
+  .profile-readlists-container,
+  .profile-journals-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .profile-tabs-nav {
+    gap: 0.15rem;
+    margin-bottom: 1rem;
+  }
+
+  .profile-tab {
+    padding: 0.65rem 0.85rem;
+    font-size: 0.88rem;
+  }
+
+  .profile-tab .tab-badge {
+    font-size: 0.65rem;
+    min-width: 1rem;
+    height: 1rem;
+  }
+
+  .profile-readlists-container,
+  .profile-journals-container {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .profile-readlist-item,
+  .profile-journal-item {
+    padding: 0.9rem;
+  }
+
+  .readlist-name,
+  .journal-title {
+    font-size: 1rem;
+  }
+}

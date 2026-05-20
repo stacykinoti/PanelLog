@@ -1,0 +1,189 @@
+.readlists-page {
+  padding-top: 1.5rem;
+  padding-bottom: 2.2rem;
+}
+
+.readlists-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin-bottom: 1.3rem;
+}
+
+.readlists-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1rem;
+}
+
+.readlists-stat {
+  text-align: center;
+  padding: 1rem;
+}
+
+.readlists-stat strong {
+  display: block;
+  font-size: 1.3rem;
+}
+
+.readlists-stat span {
+  font-size: 0.8rem;
+  color: var(--clr-muted);
+}
+
+.readlists-form-wrap {
+  margin-bottom: 1rem;
+}
+
+.readlists-form-wrap h2 {
+  margin-bottom: 0.8rem;
+}
+
+.readlists-form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.readlists-visibility {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.9rem;
+  color: var(--clr-muted);
+}
+
+.readlists-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.readlists-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.readlist-card {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.readlist-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.readlist-card-top > div:first-child {
+  flex: 1;
+}
+
+.readlist-card h3 {
+  font-size: 1.05rem;
+  margin-bottom: 0.4rem;
+}
+
+.readlist-creator-info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.8rem;
+  margin-top: 0.3rem;
+}
+
+.readlist-creator-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.readlist-creator-name {
+  margin: 0;
+  padding: 0;
+  font-weight: 600;
+  color: var(--clr-text);
+}
+
+.readlist-created-date {
+  margin: 0;
+  padding: 0;
+  color: var(--clr-muted);
+  font-size: 0.75rem;
+}
+
+.readlist-description {
+  color: var(--clr-muted);
+  font-size: 0.9rem;
+}
+
+.readlist-items {
+  display: grid;
+  gap: 0.4rem;
+  padding-left: 0;
+}
+
+.readlist-items li {
+  font-size: 0.88rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  transition: opacity 0.2s ease;
+}
+
+.readlist-items input[type='checkbox'] {
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--clr-accent);
+  border-radius: 3px;
+  background-color: transparent;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.readlist-items input[type='checkbox']:hover {
+  background-color: var(--clr-accent);
+  opacity: 0.2;
+}
+
+.readlist-items input[type='checkbox']:checked {
+  background-color: var(--clr-accent);
+  border-color: var(--clr-accent);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg viewBox='0 0 16 16' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 11.94l6.72-6.72a.75.75 0 011.06 0z' fill='white'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100%;
+}
+
+.readlist-overflow {
+  font-size: 0.76rem;
+  color: var(--clr-muted);
+}
+
+.readlist-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  margin-top: 0.3rem;
+}
+
+@media (max-width: 760px) {
+  .readlists-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

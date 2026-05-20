@@ -1,0 +1,286 @@
+.dashboard-page {
+  padding-top: 1.5rem;
+  padding-bottom: 2rem;
+}
+
+.dashboard-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.dashboard-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 112px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--clr-border);
+}
+
+.stat-card__icon {
+  font-size: 1.35rem;
+}
+
+.stat-card__value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--clr-text);
+}
+
+.stat-card__label {
+  font-size: 0.85rem;
+  color: var(--clr-muted);
+}
+
+.stat-card__sub {
+  font-size: 0.78rem;
+  color: var(--clr-muted);
+}
+
+.dashboard-charts {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.chart-card {
+  min-height: 310px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fffdf8 0%, #fff5e4 100%);
+}
+
+.chart-title {
+  margin-bottom: 0.3rem;
+  font-size: 1rem;
+}
+
+.chart-sub {
+  margin-bottom: 1rem;
+  color: var(--clr-muted);
+  font-size: 0.84rem;
+}
+
+.trend-window-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.chart-month-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.6rem;
+}
+
+.chart-month-select {
+  min-width: 190px;
+  max-width: 250px;
+  height: 36px;
+  padding: 0.35rem 0.55rem;
+}
+
+.daily-scroll {
+  margin-top: 0.6rem;
+  display: flex;
+  gap: 0.45rem;
+  overflow-x: auto;
+  padding-bottom: 0.2rem;
+}
+
+.daily-pill {
+  min-width: 42px;
+  border-radius: 10px;
+  border: 1px solid var(--clr-border);
+  background: #fff9ef;
+  padding: 0.3rem 0.4rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+
+.daily-pill strong {
+  font-size: 0.72rem;
+  color: var(--clr-muted);
+}
+
+.daily-pill span {
+  font-size: 0.82rem;
+  color: var(--clr-text);
+  font-weight: 700;
+}
+
+.daily-pill--active {
+  border-color: #f0bf59;
+  background: #ffeabf;
+}
+
+.chart-tooltip {
+  background: var(--clr-surface2);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.6rem;
+}
+
+.chart-tooltip__label {
+  color: var(--clr-muted);
+  font-size: 0.8rem;
+}
+
+.chart-tooltip__value {
+  color: var(--clr-text);
+  font-size: 0.86rem;
+}
+
+.dashboard-main {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1rem;
+}
+
+.dashboard-feed {
+  position: relative;
+}
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 0.45rem;
+  border-radius: 50%;
+  background: #ff4d4f;
+  box-shadow: 0 0 10px rgba(255, 77, 79, 0.8);
+}
+
+@media (max-width: 1024px) {
+  .dashboard-page {
+    padding-top: 1rem;
+  }
+
+  .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-charts,
+  .dashboard-main {
+    grid-template-columns: 1fr;
+  }
+
+  .chart-card {
+    min-height: 285px;
+  }
+}
+
+@media (max-width: 680px) {
+  .dashboard-page {
+    padding-top: 0.75rem;
+    padding-bottom: 1.25rem;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.1rem;
+  }
+
+  .dashboard-header__actions {
+    width: 100%;
+  }
+
+  .dashboard-header .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .grid-4 {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .stat-card {
+    min-height: 96px;
+    gap: 0.65rem;
+    padding: 0.85rem 0.95rem;
+  }
+
+  .stat-card__value {
+    font-size: 1.22rem;
+  }
+
+  .dashboard-charts {
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .chart-card {
+    min-height: 255px;
+    padding: 1rem;
+  }
+
+  .chart-month-controls {
+    flex-wrap: wrap;
+  }
+
+  .chart-month-select {
+    min-width: 100%;
+    max-width: none;
+  }
+
+  .chart-title {
+    font-size: 1.05rem;
+  }
+
+  .chart-sub {
+    margin-bottom: 0.75rem;
+    font-size: 0.9rem;
+  }
+
+  .dashboard-main {
+    gap: 0.75rem;
+  }
+}
+
+@media (max-width: 420px) {
+  .dashboard-page {
+    padding-bottom: 1rem;
+  }
+
+  .stat-card__icon {
+    font-size: 1.1rem;
+  }
+
+  .stat-card__label,
+  .stat-card__sub {
+    font-size: 0.86rem;
+  }
+
+  .chart-card {
+    min-height: 235px;
+  }
+}
