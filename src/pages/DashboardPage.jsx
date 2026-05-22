@@ -191,6 +191,22 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
         </div>
       )}
 
+      {/* ── New user onboarding ── */}
+      {!loadingLogs && logs.length === 0 && (
+        <section className="card fade-up" style={{ textAlign: 'center', padding: '2.5rem 1.5rem', marginBottom: '2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>📖</div>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.6rem', color: 'var(--clr-accent)', letterSpacing: '1px', marginBottom: '0.5rem' }}>
+            Welcome to PanelLog!
+          </h2>
+          <p style={{ color: 'var(--clr-muted)', maxWidth: '380px', margin: '0 auto 1.5rem' }}>
+            Start tracking your comic reading journey. Log your first issue to unlock your stats, charts, and reading history.
+          </p>
+          <button type="button" className="btn btn-primary" onClick={onQuickLog}>
+            + Log Your First Comic
+          </button>
+        </section>
+      )}
+
       {/* ── Stat cards ── */}
       {summary && (
         <section className="grid-4 fade-up" style={{ marginBottom: '2rem' }}>

@@ -173,8 +173,14 @@
   height: 8px;
   margin-left: 0.45rem;
   border-radius: 50%;
-  background: #ff4d4f;
+  background: var(--clr-live);
   box-shadow: 0 0 10px rgba(255, 77, 79, 0.8);
+  animation: livePulse 1.8s ease-in-out infinite;
+}
+
+@keyframes livePulse {
+  0%, 100% { opacity: 1;   transform: scale(1);    box-shadow: 0 0 6px  rgba(255, 77, 79, 0.7); }
+  50%       { opacity: 0.5; transform: scale(0.75); box-shadow: 0 0 12px rgba(255, 77, 79, 0.4); }
 }
 
 @media (max-width: 1024px) {
