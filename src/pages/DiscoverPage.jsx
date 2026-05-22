@@ -340,7 +340,7 @@ export default function DiscoverPage({ onQuickLog }) {
           ) : (
             <div className="similar-list">
               {similar.map((u) => (
-                <div key={u.uid || u.id || String(u.displayName || Math.random())} className="similar-card card">
+                <div key={u.uid || u.id || u.displayName || String(similar.indexOf(u))} className="similar-card card">
                   <div className="similar-avatar">
                     {String(u?.displayName || 'Reader').slice(0, 2).toUpperCase()}
                   </div>

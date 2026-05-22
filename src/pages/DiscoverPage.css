@@ -42,7 +42,7 @@
 }
 .discover-tab.active {
   background:    var(--clr-accent);
-  color:         #2a200f;
+  color:         var(--clr-tab-active-text);
   border-color:  var(--clr-accent);
   box-shadow:    0 3px 0 rgba(0, 0, 0, 0.22);
 }
@@ -246,9 +246,14 @@
 }
 
 /* ── Reddit Trending ── */
+:root {
+  --clr-reddit:          var(--clr-reddit);
+  --clr-tab-active-text: #2a200f;
+}
+
 .reddit-trending {
   margin-top: 0.9rem;
-  border-left: 3px solid #ff4500;
+  border-left: 3px solid var(--clr-reddit);
 }
 
 .reddit-trending-header {
@@ -298,7 +303,7 @@
 }
 
 .reddit-post:hover {
-  border-color: #ff4500;
+  border-color: var(--clr-reddit);
   background: rgba(255, 69, 0, 0.05);
 }
 
@@ -308,7 +313,7 @@
   align-items: center;
   gap: 0.1rem;
   min-width: 38px;
-  color: #ff4500;
+  color: var(--clr-reddit);
   font-weight: 700;
   font-size: 0.82rem;
   padding-top: 0.1rem;
@@ -342,7 +347,7 @@
 
 .reddit-badge {
   background: rgba(255, 69, 0, 0.14);
-  color: #ff4500;
+  color: var(--clr-reddit);
   padding: 0.12rem 0.5rem;
   border-radius: 10px;
   font-size: 0.72rem;
