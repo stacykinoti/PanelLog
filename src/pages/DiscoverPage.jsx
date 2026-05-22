@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAuth } from '../context/useAuth';
 import ActivityFeedCard from '../components/ActivityFeedCard';
 import PostDetailModal from '../components/PostDetailModal';
@@ -15,10 +14,7 @@ import {
   getPublicReadLists,
   getPublicJournals,
 } from '../firebase/services';
-import app from '../firebase/config';
 import './DiscoverPage.css';
-
-const getComicTrends = httpsCallable(getFunctions(app), 'getComicTrends');
 
 const formatScore = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
 const formatAge = (utc) => {
@@ -48,6 +44,7 @@ export default function DiscoverPage({ onQuickLog }) {
   const [redditPosts,    setRedditPosts]    = useState([]);
   const [loadingReddit,  setLoadingReddit]  = useState(true);
   const [redditError,    setRedditError]    = useState('');
+  const redditControllerRef = useRef(null);
 
     const formatDate = useCallback((value) => {
       if (!value) return 'Recently';
@@ -65,17 +62,46 @@ export default function DiscoverPage({ onQuickLog }) {
 
   useEffect(() => { loadTrending(); }, [loadTrending]);
 
-  const loadReddit = useCallback(async () => {
+  const loadReddit = useCallback(() => {
+    if (redditControllerRef.current) redditControllerRef.current.abort();
+    const controller = new AbortController();
+    redditControllerRef.current = controller;
     setLoadingReddit(true);
     setRedditError('');
-    try {
-      const result = await getComicTrends();
-      setRedditPosts(result.data?.posts || []);
-    } catch {
-      setRedditError('Could not load Reddit trends right now. Try refreshing.');
-    } finally {
+
+    Promise.allSettled(
+      ['comicbooks', 'Marvel', 'DCcomics'].map((sub) =>
+        fetch(`https://www.reddit.com/r/${sub}/hot.json?limit=6&raw_json=1`, { signal: controller.signal })
+          .then((res) => (res.ok ? res.json() : Promise.reject()))
+          .then((json) =>
+            (json?.data?.children || []).map(({ data: p }) => ({
+              id: p.id,
+              title: p.title,
+              url: `https://www.reddit.com${p.permalink}`,
+              score: p.score,
+              numComments: p.num_comments,
+              subreddit: p.subreddit,
+              createdUtc: p.created_utc,
+            }))
+          )
+      )
+    ).then((results) => {
+      if (controller.signal.aborted) return;
+      const posts = [];
+      results.forEach((r) => { if (r.status === 'fulfilled') posts.push(...r.value); });
+      const seen = new Set();
+      setRedditPosts(
+        posts
+          .filter((p) => { if (seen.has(p.id)) return false; seen.add(p.id); return true; })
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 12)
+      );
       setLoadingReddit(false);
-    }
+    }).catch((err) => {
+      if (err?.name === 'AbortError') return;
+      setRedditError('Could not load Reddit trends right now. Try refreshing.');
+      setLoadingReddit(false);
+    });
   }, []);
 
   useEffect(() => { loadReddit(); }, [loadReddit]);
