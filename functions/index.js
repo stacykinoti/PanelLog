@@ -104,6 +104,54 @@ async function deleteUserFirestoreData(uid) {
   return result;
 }
 
+// ── Reddit Trending Comics ────────────────────────────────────────────────────
+
+const COMIC_SUBREDDITS = ['comicbooks', 'Marvel', 'DCcomics'];
+const REDDIT_POSTS_PER_SUB = 6;
+
+async function fetchSubredditHot(subreddit) {
+  const res = await fetch(
+    `https://www.reddit.com/r/${subreddit}/hot.json?limit=${REDDIT_POSTS_PER_SUB}&raw_json=1`,
+    { headers: { 'User-Agent': 'PanelLog/1.0 Academic-Project' } }
+  );
+  if (!res.ok) throw new Error(`r/${subreddit} returned HTTP ${res.status}`);
+  const json = await res.json();
+  return (json?.data?.children || []).map(({ data: p }) => ({
+    id: p.id,
+    title: p.title,
+    url: `https://www.reddit.com${p.permalink}`,
+    score: p.score,
+    numComments: p.num_comments,
+    subreddit: p.subreddit,
+    createdUtc: p.created_utc,
+  }));
+}
+
+exports.getComicTrends = functions.https.onCall(async () => {
+  const results = await Promise.allSettled(
+    COMIC_SUBREDDITS.map((sub) => fetchSubredditHot(sub))
+  );
+
+  const posts = [];
+  results.forEach((r) => {
+    if (r.status === 'fulfilled') posts.push(...r.value);
+  });
+
+  const seen = new Set();
+  return {
+    posts: posts
+      .filter((p) => {
+        if (seen.has(p.id)) return false;
+        seen.add(p.id);
+        return true;
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 12),
+  };
+});
+
+// ── Auth Cleanup ──────────────────────────────────────────────────────────────
+
 // Automatic cleanup whenever an Auth user is deleted.
 // This covers manual deletions from Firebase Console Auth dashboard as well.
 exports.onAuthUserDeleteCleanup = functions.auth.user().onDelete(async (user) => {

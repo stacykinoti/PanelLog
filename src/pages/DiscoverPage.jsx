@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { useAuth } from '../context/useAuth';
 import ActivityFeedCard from '../components/ActivityFeedCard';
 import PostDetailModal from '../components/PostDetailModal';
@@ -14,7 +15,19 @@ import {
   getPublicReadLists,
   getPublicJournals,
 } from '../firebase/services';
+import app from '../firebase/config';
 import './DiscoverPage.css';
+
+const getComicTrends = httpsCallable(getFunctions(app), 'getComicTrends');
+
+const formatScore = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+const formatAge = (utc) => {
+  if (!utc) return '';
+  const diff = Math.floor((Date.now() / 1000) - utc);
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+};
 
 export default function DiscoverPage({ onQuickLog }) {
   const { currentUser }          = useAuth();
@@ -32,6 +45,9 @@ export default function DiscoverPage({ onQuickLog }) {
   const [followedUidSet,   setFollowedUidSet]   = useState(new Set());
   const [publicReadLists, setPublicReadLists] = useState([]);
   const [publicJournals, setPublicJournals] = useState([]);
+  const [redditPosts,    setRedditPosts]    = useState([]);
+  const [loadingReddit,  setLoadingReddit]  = useState(true);
+  const [redditError,    setRedditError]    = useState('');
 
     const formatDate = useCallback((value) => {
       if (!value) return 'Recently';
@@ -48,6 +64,21 @@ export default function DiscoverPage({ onQuickLog }) {
   }, []);
 
   useEffect(() => { loadTrending(); }, [loadTrending]);
+
+  const loadReddit = useCallback(async () => {
+    setLoadingReddit(true);
+    setRedditError('');
+    try {
+      const result = await getComicTrends();
+      setRedditPosts(result.data?.posts || []);
+    } catch {
+      setRedditError('Could not load Reddit trends right now. Try refreshing.');
+    } finally {
+      setLoadingReddit(false);
+    }
+  }, []);
+
+  useEffect(() => { loadReddit(); }, [loadReddit]);
 
   useEffect(() => {
     Promise.all([
@@ -432,6 +463,74 @@ export default function DiscoverPage({ onQuickLog }) {
               </ul>
             )}
           </article>
+        </section>
+      )}
+
+      {/* ── Reddit Trending Comics ── */}
+      {tab !== 'people' && (
+        <section className="card reddit-trending fade-up">
+          <div className="reddit-trending-header">
+            <h2 className="discover-subtitle">
+              <svg className="reddit-logo" width="22" height="22" viewBox="0 0 20 20" fill="none">
+                <circle cx="10" cy="10" r="10" fill="#FF4500"/>
+                <path d="M16.67 10a1.47 1.47 0 0 0-2.48-1.06 7.24 7.24 0 0 0-3.9-1.23l.66-3.1 2.14.45a1.04 1.04 0 1 0 .11-.5l-2.38-.5a.25.25 0 0 0-.3.19l-.74 3.47a7.26 7.26 0 0 0-3.9 1.22A1.47 1.47 0 1 0 4.1 11.3a2.85 2.85 0 0 0 0 .36c0 1.83 2.13 3.32 4.76 3.32s4.76-1.49 4.76-3.32a2.85 2.85 0 0 0 0-.36A1.47 1.47 0 0 0 16.67 10zM7.5 11.04a1.04 1.04 0 1 1 1.04 1.04 1.04 1.04 0 0 1-1.04-1.04zm5.82 2.75a3.6 3.6 0 0 1-2.82.9 3.6 3.6 0 0 1-2.82-.9.17.17 0 0 1 .24-.24 3.27 3.27 0 0 0 2.58.74 3.27 3.27 0 0 0 2.58-.74.17.17 0 0 1 .24.24zm-.19-1.71a1.04 1.04 0 1 1 1.04-1.04 1.04 1.04 0 0 1-1.04 1.04z" fill="white"/>
+              </svg>
+              Trending on Reddit
+            </h2>
+            <div className="reddit-trending-actions">
+              <span className="reddit-source-label">r/comicbooks · r/Marvel · r/DCcomics</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={loadReddit}
+                disabled={loadingReddit}
+              >
+                {loadingReddit ? '...' : '↻ Refresh'}
+              </button>
+            </div>
+          </div>
+
+          {loadingReddit && <div className="spinner" />}
+
+          {!loadingReddit && redditError && (
+            <div className="alert alert-error">{redditError}</div>
+          )}
+
+          {!loadingReddit && !redditError && redditPosts.length === 0 && (
+            <div className="empty-state">
+              <p>No Reddit posts found right now. Try refreshing.</p>
+            </div>
+          )}
+
+          {!loadingReddit && redditPosts.length > 0 && (
+            <ol className="reddit-post-list">
+              {redditPosts.map((post) => (
+                <li key={post.id}>
+                  <a
+                    href={post.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="reddit-post"
+                  >
+                    <div className="reddit-post__score">
+                      <span>▲</span>
+                      <span>{formatScore(post.score)}</span>
+                    </div>
+                    <div className="reddit-post__body">
+                      <p className="reddit-post__title">{post.title}</p>
+                      <div className="reddit-post__meta">
+                        <span className="reddit-badge">r/{post.subreddit}</span>
+                        <span>💬 {post.numComments.toLocaleString()}</span>
+                        <span>{formatAge(post.createdUtc)}</span>
+                      </div>
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          )}
+
+          <p className="reddit-attribution">Sourced from Reddit's public API · Links open in Reddit</p>
         </section>
       )}
 
