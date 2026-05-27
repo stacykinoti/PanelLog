@@ -21,10 +21,30 @@ const blankDraft = {
 const JOURNAL_PREVIEW_LIMIT = 340;
 const JOURNAL_PAGE_SIZE = 8;
 
+function fetchCBRNews(signal) {
+  const rssUrl = encodeURIComponent('https://www.cbr.com/feed/');
+  const url = `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}&count=18`;
+  return fetch(url, { signal })
+    .then((r) => (r.ok ? r.json() : Promise.reject()))
+    .then((json) => {
+      if (json.status !== 'ok') return [];
+      return (json.items || []).map((item) => ({
+        id:        item.guid || item.link,
+        title:     item.title || '',
+        link:      item.link  || '',
+        thumbnail: item.thumbnail || '',
+        author:    item.author || 'CBR',
+        pubDate:   item.pubDate || '',
+      }));
+    });
+}
+
 export default function JournalsPage({ showEditor = false, onShowEditor }) {
   const { currentUser } = useAuth();
-  const [myEntries, setMyEntries] = useState([]);
   const [communityEntries, setCommunityEntries] = useState([]);
+  const [newsArticles, setNewsArticles] = useState([]);
+  const [loadingNews, setLoadingNews] = useState(true);
+  const [newsError, setNewsError] = useState('');
   const [draft, setDraft] = useState(blankDraft);
   const [editingId, setEditingId] = useState('');
   const [showEditorLocal, setShowEditorLocal] = useState(showEditor);
@@ -50,9 +70,21 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
     };
 
     loadCommunity();
-    return () => {
-      active = false;
-    };
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const ctrl = new AbortController();
+    setLoadingNews(true);
+    fetchCBRNews(ctrl.signal)
+      .then((articles) => { if (active) setNewsArticles(articles); })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        if (active) setNewsError('Could not load comics news right now.');
+      })
+      .finally(() => { if (active) setLoadingNews(false); });
+    return () => { active = false; ctrl.abort(); };
   }, []);
 
   const communityOnlyEntries = useMemo(() => {
@@ -326,6 +358,45 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
             </div>
           )}
         </div>
+      </section>
+
+      {/* ── Comics in the News ── */}
+      <section className="journals-section news-section fade-up">
+        <div className="journals-section-head">
+          <h2>Comics in the News</h2>
+          <span className="badge news-badge-cbr">CBR</span>
+        </div>
+
+        {loadingNews ? (
+          <div className="spinner" />
+        ) : newsError ? (
+          <p className="news-error">{newsError}</p>
+        ) : newsArticles.length === 0 ? null : (
+          <div className="news-scroll">
+            {newsArticles.map((article) => (
+              <a
+                key={article.id}
+                href={article.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="news-card"
+                aria-label={article.title}
+              >
+                <div className="news-card__thumb">
+                  {article.thumbnail
+                    ? <img src={article.thumbnail} alt="" loading="lazy" />
+                    : <div className="news-card__thumb-ph">CBR</div>
+                  }
+                </div>
+                <div className="news-card__body">
+                  <p className="news-card__source">CBR</p>
+                  <h3 className="news-card__title">{article.title}</h3>
+                  <p className="news-card__date">{formatDate(article.pubDate)}</p>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );
