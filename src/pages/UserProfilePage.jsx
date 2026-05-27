@@ -403,6 +403,12 @@ export default function UserProfilePage() {
               <strong>{summary?.avgRating ?? '—'}</strong>
               <span>Avg Rating</span>
             </div>
+            {(summary?.currentStreak ?? 0) > 0 && (
+              <div className="profile-stat">
+                <strong>{summary.currentStreak}d</strong>
+                <span>Current Streak</span>
+              </div>
+            )}
             <div className="profile-stat">
               <strong>{followers}</strong>
               <span>Followers</span>
@@ -412,6 +418,14 @@ export default function UserProfilePage() {
               <span>Following</span>
             </div>
           </div>
+
+          {summary?.topGenres?.length > 0 && (
+            <div className="profile-genres">
+              {summary.topGenres.map(({ genre }) => (
+                <span key={genre} className="profile-genre-chip">{genre}</span>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Follow / own-profile action */}

@@ -74,6 +74,24 @@
   white-space: nowrap;
 }
 
+.profile-genres {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.75rem;
+}
+
+.profile-genre-chip {
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: var(--clr-surface2);
+  border: 1px solid var(--clr-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--clr-muted);
+  letter-spacing: 0.3px;
+}
+
 .profile-action {
   display:     flex;
   align-items: flex-start;
