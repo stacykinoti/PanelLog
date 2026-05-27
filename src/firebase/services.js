@@ -2581,7 +2581,7 @@ export const getFollowers = async (uid) => {
 // ── Notifications ──────────────────────────────────────────────────────────────
 
 const writeNotification = (targetUid, data) => {
-  if (!targetUid || !isFirebaseEnabled()) return;
+  if (!targetUid || !isFirebaseEnabled) return;
   try {
     const ref = doc(collection(db, 'notifications', targetUid, 'items'));
     setDoc(ref, { ...data, read: false, createdAt: serverTimestamp() }).catch(() => {});
@@ -2591,7 +2591,7 @@ const writeNotification = (targetUid, data) => {
 };
 
 export const subscribeToNotifications = (uid, callback) => {
-  if (!uid || !isFirebaseEnabled()) {
+  if (!uid || !isFirebaseEnabled) {
     callback([]);
     return () => {};
   }
@@ -2608,7 +2608,7 @@ export const subscribeToNotifications = (uid, callback) => {
 };
 
 export const markAllNotificationsRead = async (uid) => {
-  if (!uid || !isFirebaseEnabled()) return;
+  if (!uid || !isFirebaseEnabled) return;
   const snap = await getDocs(
     query(collection(db, 'notifications', uid, 'items'), where('read', '==', false))
   );
@@ -2622,7 +2622,7 @@ export const markAllNotificationsRead = async (uid) => {
 
 export const searchUsers = async (q) => {
   const trimmed = String(q || '').trim();
-  if (!trimmed || !isFirebaseEnabled()) return [];
+  if (!trimmed || !isFirebaseEnabled) return [];
   const snap = await runFirestoreRead(
     () => getDocs(
       query(
@@ -2643,7 +2643,7 @@ export const searchUsers = async (q) => {
 // ── Edit Profile ───────────────────────────────────────────────────────────────
 
 export const saveProfile = async (uid, { displayName, bio }) => {
-  if (!uid || !isFirebaseEnabled()) return;
+  if (!uid || !isFirebaseEnabled) return;
   const updates = {};
   if (displayName !== undefined) updates.displayName = String(displayName || '').trim();
   if (bio !== undefined) updates.bio = String(bio || '').trim();
