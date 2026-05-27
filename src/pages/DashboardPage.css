@@ -275,6 +275,85 @@
   }
 }
 
+/* ── Reading goal card ── */
+.reading-goal-card {
+  margin-bottom: 2rem;
+}
+.reading-goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+.reading-goal-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--clr-muted);
+}
+.reading-goal-count {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--clr-text);
+}
+.reading-goal-bar {
+  height: 8px;
+  background: var(--clr-surface2);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+.reading-goal-fill {
+  height: 100%;
+  background: var(--clr-accent);
+  border-radius: 99px;
+  transition: width 0.6s ease;
+}
+.reading-goal-pct {
+  font-size: 0.75rem;
+  color: var(--clr-muted);
+  margin: 0;
+}
+
+/* ── Feed header + tabs ── */
+.feed-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+.feed-tabs {
+  display: flex;
+  gap: 0.2rem;
+  background: var(--clr-surface2);
+  border-radius: 6px;
+  padding: 0.2rem;
+}
+.feed-tab {
+  padding: 0.28rem 0.75rem;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--clr-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+.feed-tab--active {
+  background: var(--clr-accent);
+  color: #fff;
+}
+.feed-tab:not(.feed-tab--active):hover {
+  color: var(--clr-text);
+}
+
 @media (max-width: 420px) {
   .dashboard-page {
     padding-bottom: 1rem;

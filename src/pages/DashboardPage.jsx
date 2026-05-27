@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell,
@@ -7,7 +7,10 @@ import { useAuth } from '../context/useAuth';
 import {
   computeProfileSummary,
   deleteLogEntry,
+  getUserProfile,
+  saveReadingGoal,
   subscribeToActivityFeed,
+  subscribeToFollowingFeed,
   subscribeToUserLogs,
   subscribeToGlobalTopSeries,
 } from '../firebase/services';
@@ -59,6 +62,14 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
   const [deleteError, setDeleteError] = useState('');
   const [exportingPdf, setExportingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
+  const [feedMode, setFeedMode] = useState('everyone');
+  const [followingFeed, setFollowingFeed] = useState([]);
+  const [readingGoal, setReadingGoal] = useState(0);
+  const [goalModalOpen, setGoalModalOpen] = useState(false);
+  const [goalDraft, setGoalDraft] = useState('');
+  const [savingGoal, setSavingGoal] = useState(false);
+  const [sharingStats, setSharingStats] = useState(false);
+  const statsCardRef = useRef(null);
 
   useEffect(() => {
     if (!currentUser?.uid) return () => {};
@@ -97,6 +108,20 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
       setSelectedMonthKey(summary.defaultMonthKey || summary.availableMonths[0].key);
     }
   }, [summary, selectedMonthKey]);
+
+  // Load reading goal from user profile
+  useEffect(() => {
+    if (!currentUser?.uid) return;
+    getUserProfile(currentUser.uid)
+      .then((p) => { if (p?.readingGoal) setReadingGoal(Number(p.readingGoal)); })
+      .catch(() => {});
+  }, [currentUser?.uid]);
+
+  // Subscribe to following feed when that tab is active
+  useEffect(() => {
+    if (feedMode !== 'following' || !currentUser?.uid) return () => {};
+    return subscribeToFollowingFeed(currentUser.uid, (items) => setFollowingFeed(items));
+  }, [feedMode, currentUser?.uid]);
 
   const recentLogs = logs.slice(0, 4);
   const communityFeed = feed.filter((item) => item.uid !== currentUser?.uid);
@@ -160,6 +185,39 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
     }
   };
 
+  const handleSaveGoal = async () => {
+    const n = Math.max(1, parseInt(goalDraft, 10) || 0);
+    if (!n || !currentUser?.uid) return;
+    setSavingGoal(true);
+    try {
+      await saveReadingGoal(currentUser.uid, n);
+      setReadingGoal(n);
+      setGoalModalOpen(false);
+    } catch { /* silent */ }
+    finally { setSavingGoal(false); }
+  };
+
+  const handleShareStats = async () => {
+    if (!statsCardRef.current || sharingStats) return;
+    setSharingStats(true);
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+      const canvas = await html2canvas(statsCardRef.current, {
+        backgroundColor: '#0d1117',
+        scale: 2,
+        useCORS: true,
+        logging: false,
+      });
+      const link = document.createElement('a');
+      link.download = `panellog-stats-${currentUser?.displayName || 'reader'}-${new Date().getFullYear()}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch { /* silent */ }
+    finally { setSharingStats(false); }
+  };
+
+  const activeFeed = feedMode === 'following' ? followingFeed : communityFeed;
+
   return (
     <div className="dashboard-page container">
       {/* ── Welcome banner ── */}
@@ -173,6 +231,15 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
           </p>
         </div>
         <div className="dashboard-header__actions">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={handleShareStats}
+            disabled={sharingStats || !summary}
+            title="Download your stats as a shareable image"
+          >
+            {sharingStats ? 'Saving…' : '📸 Share Stats'}
+          </button>
           <button
             type="button"
             className="btn btn-primary"
@@ -235,6 +302,42 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
             value={summary.readingPace ? `${summary.readingPace}/mo` : null}
             sub="Avg over last 6 months"
           />
+        </section>
+      )}
+
+      {/* ── Reading goal ── */}
+      {!loadingLogs && (
+        <section className="card reading-goal-card fade-up">
+          <div className="reading-goal-head">
+            <div>
+              <p className="reading-goal-label">{new Date().getFullYear()} Reading Goal</p>
+              {readingGoal > 0
+                ? <p className="reading-goal-count"><strong>{Math.min(logs.length, readingGoal)}</strong> / {readingGoal} comics</p>
+                : <p className="reading-goal-count" style={{ color: 'var(--clr-muted)' }}>No goal set yet</p>
+              }
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => { setGoalDraft(readingGoal > 0 ? String(readingGoal) : ''); setGoalModalOpen(true); }}
+            >
+              {readingGoal > 0 ? 'Change' : 'Set Goal'}
+            </button>
+          </div>
+          {readingGoal > 0 && (
+            <>
+              <div className="reading-goal-bar">
+                <div
+                  className="reading-goal-fill"
+                  style={{ width: `${Math.min(100, Math.round((logs.length / readingGoal) * 100))}%` }}
+                />
+              </div>
+              <p className="reading-goal-pct">
+                {Math.min(100, Math.round((logs.length / readingGoal) * 100))}% complete
+                {logs.length >= readingGoal && ' 🎉'}
+              </p>
+            </>
+          )}
         </section>
       )}
 
@@ -429,22 +532,37 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
 
         {/* Live activity feed */}
         <aside className="dashboard-feed">
-          <div className="flex-between" style={{ marginBottom: '1rem' }}>
+          <div className="feed-header">
             <h2 className="section-title section-title--sm">
-              Community Feed
+              {feedMode === 'following' ? 'Following' : 'Community Feed'}
               <span className="live-dot" title="Real-time" />
             </h2>
-            <Link to="/discover" className="btn btn-ghost btn-sm">See More →</Link>
+            <div className="feed-tabs">
+              <button
+                type="button"
+                className={`feed-tab ${feedMode === 'everyone' ? 'feed-tab--active' : ''}`}
+                onClick={() => setFeedMode('everyone')}
+              >Everyone</button>
+              <button
+                type="button"
+                className={`feed-tab ${feedMode === 'following' ? 'feed-tab--active' : ''}`}
+                onClick={() => setFeedMode('following')}
+              >Following</button>
+            </div>
           </div>
 
           <div className="feed-list">
-            {communityFeed.length === 0 ? (
+            {activeFeed.length === 0 ? (
               <div className="empty-state">
-                <div className="empty-icon">🌍</div>
-                <p>No other community posts yet. Invite friends to start sharing reads.</p>
+                <div className="empty-icon">{feedMode === 'following' ? '👥' : '🌍'}</div>
+                <p>
+                  {feedMode === 'following'
+                    ? 'Follow some readers to see their activity here.'
+                    : 'No community posts yet. Invite friends to start sharing reads.'}
+                </p>
               </div>
             ) : (
-              communityFeed.slice(0, 8).map((item) => (
+              activeFeed.slice(0, 8).map((item) => (
                 <ActivityFeedCard key={item.id} item={item} onClick={() => setSelectedPost(item)} />
               ))
             )}
@@ -463,6 +581,83 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
           onDelete={handleDeleteFromModal}
         />
       )}
+
+      {/* ── Reading goal modal ── */}
+      {goalModalOpen && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true">
+          <div className="confirm-modal">
+            <h3 style={{ margin: 0 }}>{new Date().getFullYear()} Reading Goal</h3>
+            <p style={{ color: 'var(--clr-muted)', fontSize: '0.9rem', margin: 0 }}>
+              How many comics do you want to read this year?
+            </p>
+            <input
+              className="form-control"
+              type="number"
+              min="1"
+              max="9999"
+              placeholder="e.g. 50"
+              value={goalDraft}
+              onChange={(e) => setGoalDraft(e.target.value)}
+              autoFocus
+            />
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button className="btn btn-ghost" onClick={() => setGoalModalOpen(false)}>Cancel</button>
+              <button
+                className="btn btn-primary"
+                disabled={!goalDraft || parseInt(goalDraft, 10) < 1 || savingGoal}
+                onClick={handleSaveGoal}
+              >
+                {savingGoal ? 'Saving…' : 'Set Goal'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Hidden stats card (captured by html2canvas) ── */}
+      <div
+        ref={statsCardRef}
+        style={{
+          position: 'fixed', left: '-9999px', top: 0,
+          width: '560px', padding: '2.5rem',
+          background: '#0d1117',
+          fontFamily: "'Inter', 'Segoe UI', sans-serif",
+          color: '#e8edf0',
+          borderRadius: '16px',
+          pointerEvents: 'none',
+        }}
+      >
+        <p style={{ margin: '0 0 0.25rem', fontSize: '0.75rem', fontWeight: 800, letterSpacing: '2px', textTransform: 'uppercase', color: '#1d9bf0' }}>PanelLog</p>
+        <h2 style={{ margin: '0 0 1.5rem', fontSize: '1.5rem', fontWeight: 800, color: '#fff' }}>
+          {currentUser?.displayName || 'Reader'}'s Reading Stats
+        </h2>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.5rem' }}>
+          {[
+            { icon: '📚', label: 'Total Comics Read', value: summary?.totalRead ?? 0 },
+            { icon: '⭐', label: 'Avg. Rating', value: summary?.avgRating ? `${summary.avgRating}/5` : '—' },
+            { icon: '🔥', label: 'Most Active Month', value: summary?.mostActiveMonth || '—' },
+            { icon: '📈', label: 'Reading Pace', value: summary?.readingPace ? `${summary.readingPace}/mo` : '—' },
+          ].map(({ icon, label, value }) => (
+            <div key={label} style={{ background: '#161b22', borderRadius: '10px', padding: '1rem', borderTop: '2px solid #1d9bf0' }}>
+              <div style={{ fontSize: '1.5rem', marginBottom: '0.35rem' }}>{icon}</div>
+              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#fff' }}>{value}</div>
+              <div style={{ fontSize: '0.75rem', color: '#8b98a5', marginTop: '0.1rem' }}>{label}</div>
+            </div>
+          ))}
+        </div>
+        {readingGoal > 0 && (
+          <div style={{ marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#8b98a5', marginBottom: '0.4rem' }}>
+              <span>{new Date().getFullYear()} Goal</span>
+              <span>{Math.min(logs.length, readingGoal)}/{readingGoal} comics</span>
+            </div>
+            <div style={{ height: '8px', background: '#161b22', borderRadius: '99px', overflow: 'hidden' }}>
+              <div style={{ height: '100%', width: `${Math.min(100, Math.round((logs.length / readingGoal) * 100))}%`, background: '#1d9bf0', borderRadius: '99px' }} />
+            </div>
+          </div>
+        )}
+        <p style={{ margin: 0, fontSize: '0.7rem', color: '#5c6f7a' }}>Generated with PanelLog · {new Date().getFullYear()}</p>
+      </div>
     </div>
   );
 }

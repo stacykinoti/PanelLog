@@ -396,6 +396,18 @@ export const updateUserProfile = async (uid, data) => {
   await runFirestoreWrite(() => updateDoc(doc(db, 'users', uid), data), 'updateUserProfile');
 };
 
+/** Save the user's annual reading goal (comics count). */
+export const saveReadingGoal = async (uid, goal) => {
+  ensureFirebaseWriteReady('saveReadingGoal');
+  await runFirestoreWrite(
+    () => setDoc(doc(db, 'users', uid), {
+      readingGoal: Math.max(0, Math.floor(Number(goal) || 0)),
+      updatedAt: serverTimestamp(),
+    }, { merge: true }),
+    'saveReadingGoal'
+  );
+};
+
 /** Save the user's favorite comic in their profile document. */
 export const saveFavoriteComic = async (uid, favoriteComic) => {
   ensureFirebaseWriteReady('saveFavoriteComic');
