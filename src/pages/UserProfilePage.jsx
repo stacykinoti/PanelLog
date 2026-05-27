@@ -51,6 +51,11 @@ export default function UserProfilePage() {
   const [editingJournal, setEditingJournal] = useState(null);
   const [journalError, setJournalError] = useState('');
   const [activeTab, setActiveTab] = useState('readLists');
+  const [showDeleteAccountModal, setShowDeleteAccountModal] = useState(false);
+  const [deleteStep, setDeleteStep] = useState('confirm');
+  const [deletePhrase, setDeletePhrase] = useState('');
+  const [deletePassword, setDeletePassword] = useState('');
+  const [journalToDelete, setJournalToDelete] = useState(null);
 
   const isOwnProfile = currentUser?.uid === uid;
 
@@ -156,30 +161,27 @@ export default function UserProfilePage() {
     }
   };
 
+  const openDeleteAccountModal = () => {
+    setDeleteStep('confirm');
+    setDeletePhrase('');
+    setDeletePassword('');
+    setDeleteError('');
+    setShowDeleteAccountModal(true);
+  };
+
+  const closeDeleteAccountModal = () => {
+    setShowDeleteAccountModal(false);
+    setDeletePhrase('');
+    setDeletePassword('');
+    setDeleteError('');
+  };
+
   const handleDeleteAccount = async () => {
     if (!isOwnProfile || !currentUser) return;
-
-    setDeleteError('');
-    const confirmed = window.confirm(
-      'This will permanently delete your account and all associated data. This cannot be undone. Continue?'
-    );
-    if (!confirmed) return;
-
-    const phrase = window.prompt('Type DELETE to confirm permanent account deletion.');
-    if (phrase !== 'DELETE') {
-      setDeleteError('Deletion cancelled. You must type DELETE exactly to confirm.');
-      return;
-    }
-
-    const password = window.prompt('Enter your current password to complete account deletion:');
-    if (password === null) return;
-
     setDeletingAccount(true);
+    setDeleteError('');
     try {
-      const outcome = await deleteAccount(password);
-      if (outcome?.dataDeletionError) {
-        console.warn('Account removed from Auth; some Firestore cleanup failed:', outcome.dataDeletionError);
-      }
+      await deleteAccount(deletePassword);
       navigate('/', { replace: true });
     } catch (err) {
       if (err?.code === 'auth/password-required') {
@@ -187,9 +189,7 @@ export default function UserProfilePage() {
       } else if (err?.code === 'auth/invalid-credential' || err?.code === 'auth/wrong-password') {
         setDeleteError('Incorrect password. Account was not deleted.');
       } else if (err?.code === 'auth/requires-recent-login') {
-        setDeleteError('For security, please sign out and sign back in, then retry deletion.');
-      } else if (err?.code === 'permission-denied') {
-        setDeleteError('Your Firestore rules blocked part of cleanup. Account may still be removed; check console logs.');
+        setDeleteError('For security, please sign out and sign back in, then retry.');
       } else {
         setDeleteError('Could not delete your account right now. Please try again.');
       }
@@ -198,17 +198,21 @@ export default function UserProfilePage() {
     }
   };
 
-  const handleDeleteJournal = async (journalId) => {
+  const handleDeleteJournal = (journalId) => {
     if (!isOwnProfile) return;
-    const confirmed = window.confirm('Delete this journal entry permanently?');
-    if (!confirmed) return;
+    setJournalToDelete(journalId);
+  };
 
+  const confirmDeleteJournal = async () => {
+    if (!journalToDelete) return;
     try {
-      await deleteJournalEntry(journalId, currentUser?.uid || null);
+      await deleteJournalEntry(journalToDelete, currentUser?.uid || null);
       setEditingJournal(null);
       setJournalError('');
     } catch (err) {
       setJournalError(getFirestoreErrorMessage(err, 'Could not delete this journal entry.'));
+    } finally {
+      setJournalToDelete(null);
     }
   };
 
@@ -336,15 +340,10 @@ export default function UserProfilePage() {
               <button
                 type="button"
                 className="btn"
-                onClick={handleDeleteAccount}
-                disabled={deletingAccount}
-                style={{
-                  borderColor: '#d63b3b',
-                  color: '#d63b3b',
-                  backgroundColor: 'transparent',
-                }}
+                onClick={openDeleteAccountModal}
+                style={{ borderColor: '#d63b3b', color: '#d63b3b', backgroundColor: 'transparent' }}
               >
-                {deletingAccount ? 'Deleting…' : 'Delete Account'}
+                Delete Account
               </button>
             </div>
           ) : (
@@ -591,6 +590,94 @@ export default function UserProfilePage() {
 
       {selectedPost && (
         <PostDetailModal item={selectedPost} onClose={() => setSelectedPost(null)} />
+      )}
+
+      {/* ── Delete journal confirmation modal ── */}
+      {journalToDelete && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true">
+          <div className="confirm-modal">
+            <div className="confirm-modal__icon">🗑️</div>
+            <h3>Delete journal entry?</h3>
+            <p>This journal entry will be permanently removed. This cannot be undone.</p>
+            <div className="confirm-modal__actions">
+              <button className="btn btn-ghost" onClick={() => setJournalToDelete(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={confirmDeleteJournal}>Delete</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Delete account multi-step modal ── */}
+      {showDeleteAccountModal && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true">
+          <div className="confirm-modal">
+            {deleteStep === 'confirm' && (
+              <>
+                <div className="confirm-modal__icon">⚠️</div>
+                <h3>Delete your account?</h3>
+                <p>This will permanently delete your account, all your comic logs, journals, and read lists. This cannot be undone.</p>
+                <div className="confirm-modal__actions">
+                  <button className="btn btn-ghost" onClick={closeDeleteAccountModal}>Cancel</button>
+                  <button className="btn btn-danger" onClick={() => setDeleteStep('phrase')}>Yes, continue</button>
+                </div>
+              </>
+            )}
+            {deleteStep === 'phrase' && (
+              <>
+                <div className="confirm-modal__icon">✍️</div>
+                <h3>Type DELETE to confirm</h3>
+                <p>To confirm you understand this is permanent, type <strong>DELETE</strong> in the box below.</p>
+                <div className="form-group">
+                  <input
+                    className="form-control"
+                    placeholder="Type DELETE"
+                    value={deletePhrase}
+                    onChange={(e) => setDeletePhrase(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                <div className="confirm-modal__actions">
+                  <button className="btn btn-ghost" onClick={() => setDeleteStep('confirm')}>Back</button>
+                  <button
+                    className="btn btn-danger"
+                    disabled={deletePhrase !== 'DELETE'}
+                    onClick={() => setDeleteStep('password')}
+                  >
+                    Continue
+                  </button>
+                </div>
+              </>
+            )}
+            {deleteStep === 'password' && (
+              <>
+                <div className="confirm-modal__icon">🔑</div>
+                <h3>Enter your password</h3>
+                <p>Re-enter your current password to complete account deletion.</p>
+                <div className="form-group">
+                  <input
+                    className="form-control"
+                    type="password"
+                    placeholder="Your current password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+                {deleteError && <div className="alert alert-error">{deleteError}</div>}
+                <div className="confirm-modal__actions">
+                  <button className="btn btn-ghost" onClick={() => setDeleteStep('phrase')} disabled={deletingAccount}>Back</button>
+                  <button
+                    className="btn btn-danger"
+                    disabled={!deletePassword || deletingAccount}
+                    onClick={handleDeleteAccount}
+                  >
+                    {deletingAccount ? 'Deleting…' : 'Delete Account'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

@@ -22,6 +22,7 @@
 .readlists-stat {
   text-align: center;
   padding: 1rem;
+  border-top: 2px solid var(--clr-accent);
 }
 
 .readlists-stat strong {
@@ -173,6 +174,34 @@
 .readlist-overflow {
   font-size: 0.76rem;
   color: var(--clr-muted);
+}
+
+.readlist-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 0.1rem;
+}
+
+.readlist-progress-bar {
+  flex: 1;
+  height: 5px;
+  background: var(--clr-surface2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.readlist-progress-fill {
+  height: 100%;
+  background: var(--clr-accent);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.readlist-progress-label {
+  font-size: 0.72rem;
+  color: var(--clr-muted);
+  white-space: nowrap;
 }
 
 .readlist-actions {

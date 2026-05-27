@@ -3,10 +3,8 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import {
   createJournalEntry,
-  deleteJournalEntry,
   getFirestoreErrorMessage,
   getPublicJournals,
-  subscribeToUserJournals,
   updateJournalEntry,
 } from '../firebase/services';
 import './JournalsPage.css';
@@ -35,12 +33,6 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
   const [error, setError] = useState('');
   const [expandedEntries, setExpandedEntries] = useState({});
   const [communityVisibleCount, setCommunityVisibleCount] = useState(JOURNAL_PAGE_SIZE);
-
-  useEffect(() => {
-    if (!currentUser?.uid) return () => {};
-    // Removed: subscribeToUserJournals - journals now managed in UserProfilePage
-    return () => {};
-  }, [currentUser?.uid]);
 
   useEffect(() => {
     let active = true;
@@ -111,16 +103,6 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
     } finally {
       setSaving(false);
     }
-  };
-
-  const startEdit = (entry) => {
-    // Edit functionality moved to UserProfilePage for user's own journals
-    console.warn('Edit should be triggered from user profile page');
-  };
-
-  const remove = async (journalId) => {
-    // Delete functionality moved to UserProfilePage for user's own journals
-    console.warn('Delete should be triggered from user profile page');
   };
 
   const formatDate = (value) => {

@@ -52,6 +52,7 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
   const [error, setError] = useState('');
   const [showFormLocal, setShowFormLocal] = useState(showForm);
   const [savingCompletion, setSavingCompletion] = useState({});
+  const [listToDelete, setListToDelete] = useState(null);
 
   useEffect(() => {
     setShowFormLocal(showForm);
@@ -171,15 +172,17 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
     });
   };
 
-  const remove = async (listId) => {
-    const confirmed = window.confirm('Delete this read list permanently?');
-    if (!confirmed) return;
+  const remove = (listId) => setListToDelete(listId);
 
+  const confirmRemove = async () => {
+    if (!listToDelete) return;
     try {
-      await deleteReadList(listId, currentUser?.uid || null);
-      if (editingId === listId) resetForm();
+      await deleteReadList(listToDelete, currentUser?.uid || null);
+      if (editingId === listToDelete) resetForm();
     } catch (err) {
       setError(getFirestoreErrorMessage(err, 'Could not delete this read list.'));
+    } finally {
+      setListToDelete(null);
     }
   };
 
@@ -260,7 +263,11 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
             <p>Create your first list to organize what you will read next.</p>
           </div>
         ) : (
-          lists.map((list) => (
+          lists.map((list) => {
+            const totalItems = (list.items || []).length;
+            const completedItems = (list.items || []).filter((i) => i.completed).length;
+            const progress = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+            return (
             <article key={list.id} className="card readlist-card">
               <div className="readlist-card-top">
                   <div>
@@ -305,8 +312,17 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
                   );
                 })}
               </ul>
-              {(list.items || []).length > 6 && (
-                <p className="readlist-overflow">+ {(list.items || []).length - 6} more</p>
+              {totalItems > 6 && (
+                <p className="readlist-overflow">+ {totalItems - 6} more</p>
+              )}
+
+              {totalItems > 0 && (
+                <div className="readlist-progress">
+                  <div className="readlist-progress-bar">
+                    <div className="readlist-progress-fill" style={{ width: `${progress}%` }} />
+                  </div>
+                  <span className="readlist-progress-label">{completedItems}/{totalItems} read</span>
+                </div>
               )}
 
               <div className="readlist-actions">
@@ -314,9 +330,25 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
                 <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(list.id)}>Delete</button>
               </div>
             </article>
-          ))
+            );
+          })
         )}
       </section>
+
+      {listToDelete && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="del-list-title">
+          <div className="confirm-modal">
+            <h3 id="del-list-title">Delete Read List?</h3>
+            <p style={{ color: 'var(--clr-muted)', fontSize: '0.9rem' }}>
+              This will permanently remove the list and all its items. This cannot be undone.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
+              <button className="btn btn-ghost" onClick={() => setListToDelete(null)}>Cancel</button>
+              <button className="btn btn-danger" onClick={confirmRemove}>Delete List</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

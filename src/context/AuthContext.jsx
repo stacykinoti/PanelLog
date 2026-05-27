@@ -16,8 +16,14 @@ import { createUserProfile, deleteUserData } from '../firebase/services';
 import AuthContext from './authContextStore';
 
 function getActionCodeSettings() {
+  const redirectUrl = import.meta.env.VITE_AUTH_ACTION_REDIRECT_URL?.trim();
+
+  if (!redirectUrl) {
+    return undefined;
+  }
+
   return {
-    url: `${window.location.origin}/login`,
+    url: redirectUrl,
     handleCodeInApp: false,
   };
 }
@@ -42,7 +48,12 @@ export function AuthProvider({ children }) {
       emailVerified: false,
     });
 
-    await sendEmailVerification(cred.user, getActionCodeSettings());
+    const actionCodeSettings = getActionCodeSettings();
+    if (actionCodeSettings) {
+      await sendEmailVerification(cred.user, actionCodeSettings);
+    } else {
+      await sendEmailVerification(cred.user);
+    }
     return { user: cred.user, verificationPending: true };
   };
 
@@ -76,12 +87,23 @@ export function AuthProvider({ children }) {
       throw err;
     }
 
-    return sendEmailVerification(currentUser, getActionCodeSettings());
+    const actionCodeSettings = getActionCodeSettings();
+    if (actionCodeSettings) {
+      return sendEmailVerification(currentUser, actionCodeSettings);
+    }
+
+    return sendEmailVerification(currentUser);
   };
 
   const sendPasswordReset = async (email) => {
     const normalizedEmail = String(email || '').trim().toLowerCase();
-    return sendPasswordResetEmail(auth, normalizedEmail, getActionCodeSettings());
+    const actionCodeSettings = getActionCodeSettings();
+
+    if (actionCodeSettings) {
+      return sendPasswordResetEmail(auth, normalizedEmail, actionCodeSettings);
+    }
+
+    return sendPasswordResetEmail(auth, normalizedEmail);
   };
 
   const deleteAccount = async (password = '') => {
