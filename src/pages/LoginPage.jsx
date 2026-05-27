@@ -55,16 +55,16 @@ export default function LoginPage() {
         </p>
         <div className="auth-panel-stats">
           <div className="auth-stat">
-            <strong>∞</strong>
-            <span>Comics</span>
+            <strong>📚</strong>
+            <span>Track every issue</span>
           </div>
           <div className="auth-stat">
-            <strong>1</strong>
-            <span>Community</span>
+            <strong>💬</strong>
+            <span>Share your reviews</span>
           </div>
           <div className="auth-stat">
-            <strong>You</strong>
-            <span>At the center</span>
+            <strong>🔍</strong>
+            <span>Discover new reads</span>
           </div>
         </div>
       </aside>

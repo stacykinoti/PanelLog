@@ -63,7 +63,6 @@
 .chart-card {
   min-height: 310px;
   overflow: hidden;
-  background: linear-gradient(180deg, #fffdf8 0%, #fff5e4 100%);
 }
 
 .chart-title {
@@ -110,7 +109,7 @@
   min-width: 42px;
   border-radius: 10px;
   border: 1px solid var(--clr-border);
-  background: #fff9ef;
+  background: var(--clr-surface2);
   padding: 0.3rem 0.4rem;
   text-align: center;
   display: flex;
@@ -130,8 +129,8 @@
 }
 
 .daily-pill--active {
-  border-color: #f0bf59;
-  background: #ffeabf;
+  border-color: var(--clr-star);
+  background: rgba(247, 216, 137, 0.15);
 }
 
 .chart-tooltip {

@@ -221,7 +221,7 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
             label="Avg. Rating Given"
             value={summary.avgRating ? `${summary.avgRating} / 5` : null}
             sub={summary.avgRating ? `Based on ${logs.filter(l => l.rating).length} reviews` : 'No ratings yet'}
-            accent="#f5c518"
+            accent="var(--clr-star)"
           />
           <StatCard
             icon="🔥"
@@ -404,7 +404,7 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
         {/* Recent reads */}
         <div>
           <div className="flex-between" style={{ marginBottom: '1rem' }}>
-            <h2 className="section-title" style={{ fontSize: '1.4rem' }}>Recent Reads</h2>
+            <h2 className="section-title section-title--sm">Recent Reads</h2>
             <Link to="/diary" className="btn btn-ghost btn-sm">View All →</Link>
           </div>
 
@@ -434,7 +434,7 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
         {/* Live activity feed */}
         <aside className="dashboard-feed">
           <div className="flex-between" style={{ marginBottom: '1rem' }}>
-            <h2 className="section-title" style={{ fontSize: '1.4rem' }}>
+            <h2 className="section-title section-title--sm">
               Community Feed
               <span className="live-dot" title="Real-time" />
             </h2>

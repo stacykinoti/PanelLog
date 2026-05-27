@@ -82,7 +82,11 @@ export default function RegisterPage() {
           </div>
           <div className="auth-stat">
             <strong>Real-time</strong>
-            <span>Activity Feed</span>
+            <span>Activity feed</span>
+          </div>
+          <div className="auth-stat">
+            <strong>Private</strong>
+            <span>Your data, your diary</span>
           </div>
         </div>
       </aside>

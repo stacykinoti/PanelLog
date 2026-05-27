@@ -123,6 +123,11 @@ h1, h2, h3, h4 {
   margin-bottom: 2rem;
 }
 
+.section-title--sm {
+  font-size: 1.4rem;
+  letter-spacing: 1px;
+}
+
 /* Card */
 .card {
   background:    var(--clr-surface);

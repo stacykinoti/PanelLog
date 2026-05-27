@@ -45,8 +45,8 @@
   justify-content: center;
   font-family:  var(--font-display);
   font-size:    5rem;
-  color:        var(--clr-border);
-  background:   linear-gradient(135deg, var(--clr-surface2) 0%, var(--clr-surface) 100%);
+  color:        var(--clr-accent);
+  background:   linear-gradient(135deg, rgba(29,155,240,0.15), rgba(249,24,128,0.1));
 }
 
 /* Body */

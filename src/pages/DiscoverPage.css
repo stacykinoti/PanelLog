@@ -71,6 +71,11 @@
   padding:     0.85rem 1rem;
   border-left: 3px solid var(--clr-accent);
   background:  linear-gradient(145deg, rgba(29, 155, 240, 0.06), rgba(0, 0, 0, 0));
+  transition:  background var(--transition), border-color var(--transition);
+}
+.similar-card:hover {
+  background:  linear-gradient(145deg, rgba(29, 155, 240, 0.14), rgba(0, 0, 0, 0));
+  border-color: var(--clr-accent);
 }
 
 .similar-avatar {
