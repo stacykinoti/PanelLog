@@ -38,22 +38,22 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
             <span>{(comicTitle || '?')[0].toUpperCase()}</span>
           </div>
         )}
+        <div className="comic-card__cover-info">
+          {issueNumber && (
+            <span className="comic-card__issue-badge">#{issueNumber}</span>
+          )}
+          <h3 className="comic-card__title">{comicTitle || 'Untitled'}</h3>
+        </div>
       </div>
 
       {/* Body */}
       <div className="comic-card__body">
         <div className="comic-card__meta">
-          {issueNumber && (
-            <span className="badge badge-accent">Issue #{issueNumber}</span>
-          )}
           <span className="comic-card__date">{formatDate(createdAt)}</span>
+          {rating > 0 && (
+            <StarRating value={rating} readOnly size="sm" />
+          )}
         </div>
-
-        <h3 className="comic-card__title">{comicTitle || 'Untitled'}</h3>
-
-        {rating > 0 && (
-          <StarRating value={rating} readOnly size="sm" />
-        )}
 
         {synopsis && (
           <p className="comic-card__synopsis">{synopsis}</p>
