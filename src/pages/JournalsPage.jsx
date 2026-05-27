@@ -23,7 +23,7 @@ const JOURNAL_PAGE_SIZE = 8;
 
 function fetchCBRNews(signal) {
   const rssUrl = encodeURIComponent('https://www.cbr.com/feed/');
-  const url = `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}&count=18`;
+  const url = `https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`;
   return fetch(url, { signal })
     .then((r) => (r.ok ? r.json() : Promise.reject()))
     .then((json) => {
