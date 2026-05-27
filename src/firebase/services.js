@@ -409,6 +409,25 @@ export const saveFavoriteComic = async (uid, favoriteComic) => {
   );
 };
 
+/** Save the user's ordered list of up to 5 favourite comics. */
+export const saveFavoriteComics = async (uid, items) => {
+  ensureFirebaseWriteReady('saveFavoriteComics');
+  const sanitized = (Array.isArray(items) ? items : [])
+    .slice(0, 5)
+    .map((item) => ({
+      comicTitle: String(item?.comicTitle || '').trim(),
+      coverUrl:   String(item?.coverUrl   || '').trim(),
+    }))
+    .filter((item) => item.comicTitle);
+  await runFirestoreWrite(
+    () => setDoc(doc(db, 'users', uid), {
+      favoriteComics: sanitized,
+      updatedAt: serverTimestamp(),
+    }, { merge: true }),
+    'saveFavoriteComics'
+  );
+};
+
 const normalizeReadListPayload = (payload = {}) => {
   const name = String(payload?.name || '').trim();
   if (!name) {

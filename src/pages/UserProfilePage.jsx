@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import {
@@ -11,7 +11,7 @@ import {
   isFollowing,
   getFollowers,
   getFollowing,
-  saveFavoriteComic,
+  saveFavoriteComics,
   subscribeToUserReadLists,
   subscribeToUserJournals,
   deleteJournalEntry,
@@ -40,9 +40,13 @@ export default function UserProfilePage() {
   const [toggling,  setToggling]  = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [favoriteComic, setFavoriteComic] = useState('');
-  const [savingFavorite, setSavingFavorite] = useState(false);
-  const [favoriteMessage, setFavoriteMessage] = useState('');
+  const [favoriteComics, setFavoriteComics] = useState([]);
+  const [savingFavorites, setSavingFavorites] = useState(false);
+  const [pickerSlot, setPickerSlot] = useState(null);
+  const [pickerSearch, setPickerSearch] = useState('');
+  const [pickerResults, setPickerResults] = useState([]);
+  const [pickerLoading, setPickerLoading] = useState(false);
+  const pickerControllerRef = useRef(null);
   const [publicReadLists, setPublicReadLists] = useState([]);
   const [publicJournals, setPublicJournals] = useState([]);
   const [allUserJournals, setAllUserJournals] = useState([]);
@@ -81,7 +85,9 @@ export default function UserProfilePage() {
       setSummary(computeProfileSummary(logsData));
       setFollowers(followersList.length);
       setFollowingCount(followingList.length);
-      setFavoriteComic(String(profileData?.favoriteComic || ''));
+      setFavoriteComics(
+        Array.isArray(profileData?.favoriteComics) ? profileData.favoriteComics.slice(0, 5) : []
+      );
 
       if (currentUser && !isOwnProfile) {
         try {
@@ -127,18 +133,35 @@ export default function UserProfilePage() {
     );
   }, [uid, isOwnProfile]);
 
-  const handleSaveFavoriteComic = async () => {
-    if (!isOwnProfile || !currentUser?.uid) return;
-    setSavingFavorite(true);
-    setFavoriteMessage('');
-    try {
-      await saveFavoriteComic(currentUser.uid, favoriteComic);
-      setFavoriteMessage('Favorite comic updated.');
-    } catch {
-      setFavoriteMessage('Could not save favorite comic right now.');
-    } finally {
-      setSavingFavorite(false);
-    }
+  const openPicker = (slotIndex) => {
+    setPickerSlot(slotIndex);
+    setPickerSearch('');
+    setPickerResults([]);
+  };
+
+  const closePicker = () => {
+    if (pickerControllerRef.current) pickerControllerRef.current.abort();
+    setPickerSlot(null);
+    setPickerSearch('');
+    setPickerResults([]);
+    setPickerLoading(false);
+  };
+
+  const pickComic = async (item) => {
+    const newFavs = [...favoriteComics, { comicTitle: item.title, coverUrl: item.coverUrl || '' }].slice(0, 5);
+    setFavoriteComics(newFavs);
+    closePicker();
+    setSavingFavorites(true);
+    try { await saveFavoriteComics(currentUser.uid, newFavs); } catch { /* silent */ }
+    finally { setSavingFavorites(false); }
+  };
+
+  const removeFavorite = async (index) => {
+    const newFavs = favoriteComics.filter((_, i) => i !== index);
+    setFavoriteComics(newFavs);
+    setSavingFavorites(true);
+    try { await saveFavoriteComics(currentUser.uid, newFavs); } catch { /* silent */ }
+    finally { setSavingFavorites(false); }
   };
 
   const handleFollowToggle = async () => {
@@ -160,6 +183,35 @@ export default function UserProfilePage() {
       setToggling(false);
     }
   };
+
+  useEffect(() => {
+    if (pickerSlot === null) return;
+    const q = pickerSearch.trim();
+    if (q.length < 2) { setPickerResults([]); setPickerLoading(false); return; }
+    const timer = setTimeout(() => {
+      if (pickerControllerRef.current) pickerControllerRef.current.abort();
+      const ctrl = new AbortController();
+      pickerControllerRef.current = ctrl;
+      setPickerLoading(true);
+      const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i&limit=10`;
+      fetch(url, { signal: ctrl.signal })
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((json) => {
+          if (ctrl.signal.aborted) return;
+          setPickerResults(
+            (json.docs || []).filter((d) => d.title).map((d) => ({
+              id: d.key,
+              title: d.title,
+              author: d.author_name?.[0] || '',
+              coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+            }))
+          );
+          setPickerLoading(false);
+        })
+        .catch((err) => { if (err?.name !== 'AbortError') setPickerLoading(false); });
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [pickerSearch, pickerSlot]);
 
   const openDeleteAccountModal = () => {
     setDeleteStep('confirm');
@@ -368,7 +420,7 @@ export default function UserProfilePage() {
           className={`profile-tab ${activeTab === 'favorite' ? 'active' : ''}`}
           onClick={() => setActiveTab('favorite')}
         >
-          ⭐ Favorite Comic
+          ⭐ Favourites
         </button>
         <button
           className={`profile-tab ${activeTab === 'readLists' ? 'active' : ''}`}
@@ -395,26 +447,61 @@ export default function UserProfilePage() {
 
       {/* ── Tab Content ── */}
       <div className="profile-tabs-content">
-        {/* Favorite Comic Tab */}
+        {/* Favourites Tab */}
         {activeTab === 'favorite' && (
           <section className="card profile-favorite-comic">
-            <h2 className="section-title" style={{ fontSize: '1.15rem', marginBottom: '0.75rem' }}>Favorite Comic</h2>
-            {isOwnProfile ? (
-              <div className="profile-favorite-edit">
-                <input
-                  className="form-control"
-                  value={favoriteComic}
-                  placeholder="Your all-time favorite comic"
-                  onChange={(event) => setFavoriteComic(event.target.value)}
-                />
-                <button type="button" className="btn btn-primary" onClick={handleSaveFavoriteComic} disabled={savingFavorite}>
-                  {savingFavorite ? 'Saving...' : 'Save'}
-                </button>
-              </div>
-            ) : (
-              <p className="profile-favorite-view">{profile?.favoriteComic || `${displayName} has not set a favorite comic yet.`}</p>
+            <div className="fav-section-head">
+              <p className="fav-section-label">Favourite Comics</p>
+              {savingFavorites && <span className="fav-saving-hint">Saving…</span>}
+            </div>
+
+            <div className="fav-grid">
+              {Array.from({ length: 5 }).map((_, i) => {
+                const item = favoriteComics[i];
+                if (item) {
+                  return (
+                    <div key={i} className="fav-slot fav-slot--filled">
+                      {item.coverUrl
+                        ? <img src={item.coverUrl} alt={item.comicTitle} className="fav-slot__cover" loading="lazy" />
+                        : <div className="fav-slot__ph"><span>{item.comicTitle[0]?.toUpperCase()}</span></div>
+                      }
+                      <div className="fav-slot__overlay">
+                        <p className="fav-slot__title">{item.comicTitle}</p>
+                      </div>
+                      {isOwnProfile && (
+                        <button
+                          type="button"
+                          className="fav-slot__remove"
+                          onClick={() => removeFavorite(i)}
+                          aria-label={`Remove ${item.comicTitle}`}
+                        >✕</button>
+                      )}
+                    </div>
+                  );
+                }
+                return (
+                  <div
+                    key={i}
+                    className={`fav-slot${isOwnProfile ? ' fav-slot--empty' : ' fav-slot--ghost'}`}
+                    onClick={isOwnProfile && favoriteComics.length <= i ? () => openPicker(i) : undefined}
+                    role={isOwnProfile && favoriteComics.length <= i ? 'button' : undefined}
+                    tabIndex={isOwnProfile && favoriteComics.length <= i ? 0 : undefined}
+                    title={isOwnProfile ? 'Add a favourite comic' : undefined}
+                    onKeyDown={isOwnProfile && favoriteComics.length <= i
+                      ? (e) => e.key === 'Enter' && openPicker(i)
+                      : undefined}
+                  >
+                    <div className="fav-slot__ph">
+                      {isOwnProfile && favoriteComics.length <= i && <span className="fav-slot__add">+</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {favoriteComics.length === 0 && !isOwnProfile && (
+              <p className="fav-empty-hint">{displayName} hasn't set any favourite comics yet.</p>
             )}
-            {favoriteMessage && <p className="profile-favorite-message">{favoriteMessage}</p>}
           </section>
         )}
 
@@ -590,6 +677,52 @@ export default function UserProfilePage() {
 
       {selectedPost && (
         <PostDetailModal item={selectedPost} onClose={() => setSelectedPost(null)} />
+      )}
+
+      {/* ── Favourite comic picker ── */}
+      {pickerSlot !== null && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Pick a favourite comic">
+          <div className="confirm-modal fav-picker-modal">
+            <div className="fav-picker-head">
+              <h3>Pick Favourite #{pickerSlot + 1}</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={closePicker}>✕</button>
+            </div>
+            <input
+              className="form-control"
+              placeholder="Search comics or graphic novels…"
+              value={pickerSearch}
+              onChange={(e) => setPickerSearch(e.target.value)}
+              autoFocus
+            />
+            {pickerLoading && <div className="spinner" style={{ marginTop: '0.75rem' }} />}
+            {!pickerLoading && pickerResults.length > 0 && (
+              <div className="fav-picker-results">
+                {pickerResults.map((result) => (
+                  <button
+                    key={result.id}
+                    type="button"
+                    className="fav-picker-result"
+                    onClick={() => pickComic(result)}
+                  >
+                    {result.coverUrl
+                      ? <img src={result.coverUrl} alt={result.title} className="fav-picker-result__cover" loading="lazy" />
+                      : <div className="fav-picker-result__ph">{result.title[0]?.toUpperCase()}</div>
+                    }
+                    <div className="fav-picker-result__info">
+                      <p className="fav-picker-result__title">{result.title}</p>
+                      {result.author && <p className="fav-picker-result__author">{result.author}</p>}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+            {!pickerLoading && pickerSearch.trim().length >= 2 && pickerResults.length === 0 && (
+              <p style={{ color: 'var(--clr-muted)', fontSize: '0.88rem', marginTop: '0.75rem', textAlign: 'center' }}>
+                No results — try a different title.
+              </p>
+            )}
+          </div>
+        </div>
       )}
 
       {/* ── Delete journal confirmation modal ── */}
