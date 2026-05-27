@@ -31,10 +31,10 @@ function CustomTooltip({ active, payload, label }) {
 }
 
 // ── Stat Card 
-function StatCard({ icon, label, value, sub, accent }) {
+function StatCard({ icon, label, value, sub }) {
   return (
-    <div className="stat-card card" style={accent ? { borderColor: accent } : {}}>
-      <div className="stat-card__icon" style={accent ? { color: accent } : {}}>{icon}</div>
+    <div className="stat-card card">
+      <div className="stat-card__icon">{icon}</div>
       <div className="stat-card__body">
         <div className="stat-card__value">{value ?? '—'}</div>
         <div className="stat-card__label">{label}</div>
@@ -214,14 +214,12 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
             icon="📚"
             label="Total Issues Read"
             value={summary.totalRead}
-            accent="var(--clr-accent)"
           />
           <StatCard
             icon="⭐"
             label="Avg. Rating Given"
             value={summary.avgRating ? `${summary.avgRating} / 5` : null}
             sub={summary.avgRating ? `Based on ${logs.filter(l => l.rating).length} reviews` : 'No ratings yet'}
-            accent="var(--clr-star)"
           />
           <StatCard
             icon="🔥"
@@ -230,14 +228,12 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
             sub={summary.mostActiveDay
               ? `Peak day: ${summary.mostActiveDay.label} (${summary.mostActiveDay.count} logs)`
               : 'Peak reading period'}
-            accent="var(--clr-accent2)"
           />
           <StatCard
             icon="📈"
             label="Reading Pace"
             value={summary.readingPace ? `${summary.readingPace}/mo` : null}
             sub="Avg over last 6 months"
-            accent="var(--clr-accent3)"
           />
         </section>
       )}

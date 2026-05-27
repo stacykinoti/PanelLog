@@ -24,33 +24,37 @@
 }
 
 .stat-card {
-  display: flex;
+  display:    flex;
   align-items: center;
-  gap: 0.9rem;
-  min-height: 112px;
-  border-width: 1px;
-  border-style: solid;
-  border-color: var(--clr-border);
+  gap:         0.9rem;
+  min-height:  112px;
+  border-top:  2px solid var(--clr-accent);
 }
 
 .stat-card__icon {
-  font-size: 1.35rem;
+  font-size: 1.5rem;
+  line-height: 1;
 }
 
 .stat-card__value {
-  font-size: 1.25rem;
+  font-size:   1.35rem;
   font-weight: 700;
-  color: var(--clr-text);
+  color:       var(--clr-text);
+  line-height: 1.2;
 }
 
 .stat-card__label {
-  font-size: 0.85rem;
-  color: var(--clr-muted);
+  font-size:      0.8rem;
+  color:          var(--clr-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-top:     0.1rem;
 }
 
 .stat-card__sub {
-  font-size: 0.78rem;
-  color: var(--clr-muted);
+  font-size: 0.75rem;
+  color:     var(--clr-muted);
+  margin-top: 0.15rem;
 }
 
 .dashboard-charts {

@@ -11,12 +11,13 @@
 
 /* Thumbnail */
 .afc__thumb {
-  width:         52px;
-  height:        70px;
+  width:         64px;
+  height:        88px;
   border-radius: var(--radius-sm);
   overflow:      hidden;
   flex-shrink:   0;
   background:    var(--clr-surface2);
+  box-shadow:    0 2px 8px rgba(0,0,0,0.4);
 }
 .afc__thumb img {
   width:      100%;
@@ -113,7 +114,7 @@
 .afc__cta {
   font-size:  0.72rem;
   color:      var(--clr-accent);
-  opacity:    0;
+  opacity:    0.55;
   transition: opacity var(--transition);
   white-space: nowrap;
 }
@@ -124,8 +125,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-.afc--clickable .afc__cta { opacity: 0.65; }
-.afc--clickable:hover .afc__cta  { opacity: 1; }
+.afc--clickable:hover .afc__cta { opacity: 1; }
 .afc--clickable:hover             { background: var(--clr-surface2); }
 .afc--clickable:focus-visible     {
   outline: 2px solid var(--clr-accent);
@@ -139,8 +139,8 @@
   }
 
   .afc__thumb {
-    width: 44px;
-    height: 60px;
+    width: 52px;
+    height: 72px;
   }
 
   .afc__top {
