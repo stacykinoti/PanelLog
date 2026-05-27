@@ -276,7 +276,7 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
 
       {/* ── Stat cards ── */}
       {summary && (
-        <section className="grid-4 fade-up" style={{ marginBottom: '2rem' }}>
+        <section className="grid-4 fade-up" style={{ marginBottom: '2rem', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))' }}>
           <StatCard
             icon="📚"
             label="Total Issues Read"
@@ -301,6 +301,12 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
             label="Reading Pace"
             value={summary.readingPace ? `${summary.readingPace}/mo` : null}
             sub="Avg over last 6 months"
+          />
+          <StatCard
+            icon="🔥"
+            label="Current Streak"
+            value={summary.currentStreak ? `${summary.currentStreak}d` : null}
+            sub={summary.longestStreak ? `Best: ${summary.longestStreak} days` : 'Keep reading daily!'}
           />
         </section>
       )}

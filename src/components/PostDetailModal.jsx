@@ -97,7 +97,8 @@ export default function PostDetailModal({ item, onClose, onDelete }) {
         currentUser.uid,
         currentUser.displayName || 'Anonymous',
         text.trim(),
-        null
+        null,
+        item.uid || null
       );
       setText('');
     } catch {
@@ -124,7 +125,8 @@ export default function PostDetailModal({ item, onClose, onDelete }) {
         currentUser.uid,
         currentUser.displayName || 'Anonymous',
         message,
-        rootId
+        rootId,
+        item.uid || null
       );
       setReplyDrafts((prev) => ({ ...prev, [draftKey]: '' }));
       setExpandedReplies((prev) => ({ ...prev, [rootId]: true }));

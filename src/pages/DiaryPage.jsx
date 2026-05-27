@@ -12,6 +12,7 @@ export default function DiaryPage({ onQuickLog, onEditLog }) {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [ratingFilter, setRatingFilter] = useState('all');
+  const [genreFilter, setGenreFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
   const [selectedPost, setSelectedPost] = useState(null);
 
@@ -43,7 +44,10 @@ export default function DiaryPage({ onQuickLog, onEditLog }) {
         || (ratingFilter === 'unrated' && !entry.rating)
         || (ratingFilter === '4plus' && Number(entry.rating) >= 4);
 
-      return matchesQuery && matchesRating;
+      const matchesGenre = genreFilter === 'all'
+        || String(entry.genre || '') === genreFilter;
+
+      return matchesQuery && matchesRating && matchesGenre;
     });
 
     return filtered.sort((a, b) => {
@@ -55,7 +59,7 @@ export default function DiaryPage({ onQuickLog, onEditLog }) {
       }
       return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
     });
-  }, [logs, query, ratingFilter, sortBy]);
+  }, [logs, query, ratingFilter, genreFilter, sortBy]);
 
   const removeLogEntry = async (logId) => {
     if (!currentUser || !logId) return;
@@ -122,6 +126,17 @@ export default function DiaryPage({ onQuickLog, onEditLog }) {
           <option value="rated">Rated Only</option>
           <option value="unrated">Unrated Only</option>
           <option value="4plus">4★ and Up</option>
+        </select>
+
+        <select
+          className="form-control"
+          value={genreFilter}
+          onChange={(e) => setGenreFilter(e.target.value)}
+        >
+          <option value="all">All Genres</option>
+          {['Superhero', 'Manga', 'Horror', 'Sci-Fi', 'Fantasy', 'Crime', 'Romance', 'Indie', 'Other'].map((g) => (
+            <option key={g} value={g}>{g}</option>
+          ))}
         </select>
 
         <select

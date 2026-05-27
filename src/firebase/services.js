@@ -16,7 +16,8 @@ import {
   arrayUnion,
   arrayRemove,
 } from 'firebase/firestore';
-import { db, isFirebaseEnabled, getFirebaseSetupIssues } from './config';
+import { updateProfile } from 'firebase/auth';
+import { db, auth, isFirebaseEnabled, getFirebaseSetupIssues } from './config';
 
 // ── Constants & Configuration ─────────────────────────────────────────────────
 const LOGS_UPDATED_EVENT = 'panellog:logs:updated';
@@ -2188,6 +2189,54 @@ export const computeProfileSummary = (logs) => {
 
   const defaultMonthKey = availableMonths[0]?.key || null;
 
+  // Reading streak — count consecutive days ending on today or yesterday
+  const sortedDays = Object.keys(dayTotalsByIsoDate).sort();
+  let currentStreak = 0;
+  let longestStreak = 0;
+  if (sortedDays.length > 0) {
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    const yesterdayStr = yesterday.toISOString().slice(0, 10);
+
+    // Build current streak walking back from today/yesterday
+    const daySet = new Set(sortedDays);
+    const startDay = daySet.has(todayStr) ? todayStr : daySet.has(yesterdayStr) ? yesterdayStr : null;
+    if (startDay) {
+      let cursor = new Date(`${startDay}T00:00:00`);
+      while (daySet.has(cursor.toISOString().slice(0, 10))) {
+        currentStreak += 1;
+        cursor.setDate(cursor.getDate() - 1);
+      }
+    }
+
+    // Build longest streak across all log dates
+    let streak = 1;
+    for (let i = 1; i < sortedDays.length; i++) {
+      const prev = new Date(`${sortedDays[i - 1]}T00:00:00`);
+      const curr = new Date(`${sortedDays[i]}T00:00:00`);
+      const diffDays = Math.round((curr - prev) / 86400000);
+      if (diffDays === 1) {
+        streak += 1;
+        longestStreak = Math.max(longestStreak, streak);
+      } else {
+        streak = 1;
+      }
+    }
+    longestStreak = Math.max(longestStreak, streak, currentStreak);
+  }
+
+  // Top genres from log entries
+  const genreCounts = {};
+  logs.forEach((l) => {
+    const g = String(l.genre || '').trim();
+    if (g) genreCounts[g] = (genreCounts[g] || 0) + 1;
+  });
+  const topGenres = Object.entries(genreCounts)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 5)
+    .map(([genre, count]) => ({ genre, count }));
+
   return {
     totalRead,
     avgRating,
@@ -2199,6 +2248,9 @@ export const computeProfileSummary = (logs) => {
     availableMonths,
     dailyActivityByMonth,
     defaultMonthKey,
+    currentStreak,
+    longestStreak,
+    topGenres,
   };
 };
 
@@ -2207,7 +2259,7 @@ export const computeProfileSummary = (logs) => {
 /**
  * Add a comment to a feed post.
  */
-export const addComment = async (feedItemId, uid, displayName, text, parentId = null) => {
+export const addComment = async (feedItemId, uid, displayName, text, parentId = null, postOwnerUid = null) => {
   ensureFirebaseWriteReady('addComment');
 
   const ref = doc(collection(db, 'activityFeed', feedItemId, 'comments'));
@@ -2218,6 +2270,17 @@ export const addComment = async (feedItemId, uid, displayName, text, parentId = 
     parentId: parentId || null,
     createdAt: serverTimestamp(),
   }), 'addComment');
+
+  if (postOwnerUid && postOwnerUid !== uid) {
+    writeNotification(postOwnerUid, {
+      type: 'comment',
+      fromUid: uid,
+      fromName: displayName,
+      postId: feedItemId,
+      comicTitle: null,
+    });
+  }
+
   return ref.id;
 };
 
@@ -2348,7 +2411,7 @@ export const subscribeToComicRatingSummary = (comicKey, callback, viewerUid = nu
 const buildFollowEdgeId = (currentUid, targetUid) => `f_${String(currentUid)}__${String(targetUid)}`;
 
 /** Follow a user. */
-export const followUser = async (currentUid, targetUid) => {
+export const followUser = async (currentUid, targetUid, fromName = '') => {
   if (!currentUid || !targetUid || currentUid === targetUid) return; // Can't follow yourself
 
   ensureFirebaseWriteReady('followUser');
@@ -2368,6 +2431,13 @@ export const followUser = async (currentUid, targetUid) => {
         'followUser:createEdge',
         1
       );
+      writeNotification(targetUid, {
+        type: 'follow',
+        fromUid: currentUid,
+        fromName: fromName || 'Someone',
+        postId: null,
+        comicTitle: null,
+      });
     }
   } catch (err) {
     throw err;
@@ -2506,4 +2576,90 @@ export const getFollowers = async (uid) => {
 
   if (!snap) return [];
   return snap.docs.map((d) => d.id);
+};
+
+// ── Notifications ──────────────────────────────────────────────────────────────
+
+const writeNotification = (targetUid, data) => {
+  if (!targetUid || !isFirebaseEnabled()) return;
+  try {
+    const ref = doc(collection(db, 'notifications', targetUid, 'items'));
+    setDoc(ref, { ...data, read: false, createdAt: serverTimestamp() }).catch(() => {});
+  } catch {
+    // Non-blocking: notification write failures must never break caller
+  }
+};
+
+export const subscribeToNotifications = (uid, callback) => {
+  if (!uid || !isFirebaseEnabled()) {
+    callback([]);
+    return () => {};
+  }
+  const q = query(
+    collection(db, 'notifications', uid, 'items'),
+    orderBy('createdAt', 'desc'),
+    limit(20)
+  );
+  return onSnapshot(
+    q,
+    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() }))),
+    () => callback([])
+  );
+};
+
+export const markAllNotificationsRead = async (uid) => {
+  if (!uid || !isFirebaseEnabled()) return;
+  const snap = await getDocs(
+    query(collection(db, 'notifications', uid, 'items'), where('read', '==', false))
+  );
+  if (snap.empty) return;
+  const batch = writeBatch(db);
+  snap.docs.forEach((d) => batch.update(d.ref, { read: true }));
+  await batch.commit();
+};
+
+// ── User Search ────────────────────────────────────────────────────────────────
+
+export const searchUsers = async (q) => {
+  const trimmed = String(q || '').trim();
+  if (!trimmed || !isFirebaseEnabled()) return [];
+  const snap = await runFirestoreRead(
+    () => getDocs(
+      query(
+        collection(db, 'users'),
+        where('displayName', '>=', trimmed),
+        where('displayName', '<=', trimmed + ''),
+        limit(10)
+      )
+    ),
+    'searchUsers',
+    null,
+    1
+  );
+  if (!snap) return [];
+  return snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+};
+
+// ── Edit Profile ───────────────────────────────────────────────────────────────
+
+export const saveProfile = async (uid, { displayName, bio }) => {
+  if (!uid || !isFirebaseEnabled()) return;
+  const updates = {};
+  if (displayName !== undefined) updates.displayName = String(displayName || '').trim();
+  if (bio !== undefined) updates.bio = String(bio || '').trim();
+  if (Object.keys(updates).length === 0) return;
+
+  await runFirestoreWrite(
+    () => setDoc(doc(db, 'users', uid), updates, { merge: true }),
+    'saveProfile',
+    1
+  );
+
+  if (updates.displayName && auth?.currentUser) {
+    try {
+      await updateProfile(auth.currentUser, { displayName: updates.displayName });
+    } catch {
+      // Auth profile update is best-effort; Firestore is source of truth
+    }
+  }
 };

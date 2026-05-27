@@ -11,6 +11,8 @@ import {
 import StarRating from './StarRating';
 import './QuickLogModal.css';
 
+const GENRE_OPTIONS = ['', 'Superhero', 'Manga', 'Horror', 'Sci-Fi', 'Fantasy', 'Crime', 'Romance', 'Indie', 'Other'];
+
 const INITIAL = {
   comicTitle:  '',
   issueNumber: '',
@@ -18,6 +20,7 @@ const INITIAL = {
   synopsis:    '',
   reflection:  '',
   coverUrl:    '',
+  genre:       '',
 };
 
 const SAVE_TIMEOUT_MS = 14000;
@@ -138,6 +141,7 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
             synopsis:    form.synopsis.trim(),
             reflection:  form.reflection.trim(),
             coverUrl:    form.coverUrl.trim(),
+            genre:       form.genre,
           }),
           SAVE_TIMEOUT_MS,
           'Saving this log'
@@ -152,6 +156,7 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
             synopsis:    form.synopsis.trim(),
             reflection:  form.reflection.trim(),
             coverUrl:    form.coverUrl.trim(),
+            genre:       form.genre,
           }),
           SAVE_TIMEOUT_MS,
           'Saving this log'
@@ -317,6 +322,21 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
                       value={form.issueNumber}
                       onChange={handleChange}
                     />
+                  </div>
+
+                  <div className="form-group">
+                    <label htmlFor="ql-genre">Genre (optional)</label>
+                    <select
+                      id="ql-genre"
+                      name="genre"
+                      className="form-control"
+                      value={form.genre}
+                      onChange={handleChange}
+                    >
+                      {GENRE_OPTIONS.map((g) => (
+                        <option key={g} value={g}>{g || 'Select a genre…'}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div className="form-group">

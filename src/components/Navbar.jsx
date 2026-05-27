@@ -1,20 +1,60 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
+import { subscribeToNotifications, markAllNotificationsRead } from '../firebase/services';
 import './Navbar.css';
+
+function timeAgo(value) {
+  if (!value) return '';
+  const d = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
 
 export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }) {
   const { currentUser, logout } = useAuth();
   const navigate                = useNavigate();
   const location                = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
 
-  // Determine which button to show based on current route
   const isJournalsPage = location.pathname === '/journals';
   const isReadListsPage = location.pathname === '/readlists';
   const isQuickLogPage = ['/dashboard', '/diary', '/discover', '/search'].some(
     (path) => location.pathname === path
   );
+
+  // Subscribe to notifications for current user
+  useEffect(() => {
+    if (!currentUser?.uid) { setNotifications([]); return () => {}; }
+    return subscribeToNotifications(currentUser.uid, setNotifications);
+  }, [currentUser?.uid]);
+
+  // Close notif panel on outside click
+  useEffect(() => {
+    const handler = (e) => {
+      if (notifRef.current && !notifRef.current.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    };
+    if (notifOpen) document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [notifOpen]);
+
+  const unreadCount = notifications.filter((n) => !n.read).length;
+
+  const handleBellClick = () => {
+    setNotifOpen((o) => !o);
+    if (!notifOpen && unreadCount > 0) {
+      markAllNotificationsRead(currentUser.uid).catch(() => {});
+    }
+  };
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -25,6 +65,12 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }
   const initials = currentUser?.displayName
     ? currentUser.displayName.slice(0, 2).toUpperCase()
     : '?';
+
+  const notifLabel = (n) => {
+    if (n.type === 'follow') return `${n.fromName || 'Someone'} started following you`;
+    if (n.type === 'comment') return `${n.fromName || 'Someone'} commented on your post`;
+    return 'New notification';
+  };
 
   return (
     <nav className="navbar">
@@ -151,6 +197,49 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }
                   + Log Comic
                 </button>
               )}
+
+              {/* Notification bell */}
+              <div className="notif-wrap" ref={notifRef}>
+                <button
+                  type="button"
+                  className="notif-bell"
+                  aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+                  onClick={handleBellClick}
+                >
+                  🔔
+                  {unreadCount > 0 && (
+                    <span className="notif-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="notif-panel">
+                    <div className="notif-panel__head">
+                      <span>Notifications</span>
+                    </div>
+                    {notifications.length === 0 ? (
+                      <p className="notif-empty">You're all caught up!</p>
+                    ) : (
+                      <ul className="notif-list">
+                        {notifications.slice(0, 10).map((n) => (
+                          <li
+                            key={n.id}
+                            className={`notif-item ${n.read ? '' : 'notif-item--unread'}`}
+                            onClick={() => {
+                              setNotifOpen(false);
+                              if (n.type === 'follow' && n.fromUid) navigate(`/profile/${n.fromUid}`);
+                            }}
+                          >
+                            <p className="notif-item__text">{notifLabel(n)}</p>
+                            <p className="notif-item__time">{timeAgo(n.createdAt)}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </div>
+
               <Link
                 to={`/profile/${currentUser.uid}`}
                 className="navbar-avatar"

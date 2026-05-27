@@ -12,6 +12,7 @@ import {
   getFollowers,
   getFollowing,
   saveFavoriteComics,
+  saveProfile,
   subscribeToUserReadLists,
   subscribeToUserJournals,
   deleteJournalEntry,
@@ -60,6 +61,11 @@ export default function UserProfilePage() {
   const [deletePhrase, setDeletePhrase] = useState('');
   const [deletePassword, setDeletePassword] = useState('');
   const [journalToDelete, setJournalToDelete] = useState(null);
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editDisplayName, setEditDisplayName] = useState('');
+  const [editBio, setEditBio] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [editProfileError, setEditProfileError] = useState('');
 
   const isOwnProfile = currentUser?.uid === uid;
 
@@ -164,6 +170,30 @@ export default function UserProfilePage() {
     finally { setSavingFavorites(false); }
   };
 
+  const openEditProfile = () => {
+    setEditDisplayName(profile?.displayName || currentUser?.displayName || '');
+    setEditBio(profile?.bio || '');
+    setEditProfileError('');
+    setEditProfileOpen(true);
+  };
+
+  const handleSaveProfile = async (e) => {
+    e.preventDefault();
+    const name = editDisplayName.trim();
+    if (!name) { setEditProfileError('Display name is required.'); return; }
+    setSavingProfile(true);
+    setEditProfileError('');
+    try {
+      await saveProfile(uid, { displayName: name, bio: editBio.trim() });
+      setProfile((p) => ({ ...p, displayName: name, bio: editBio.trim() }));
+      setEditProfileOpen(false);
+    } catch {
+      setEditProfileError('Could not save profile. Please try again.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   const handleFollowToggle = async () => {
     if (!currentUser) { navigate('/login'); return; }
     setToggling(true);
@@ -173,7 +203,7 @@ export default function UserProfilePage() {
         setFollowing(false);
         setFollowers((n) => Math.max(0, n - 1));
       } else {
-        await followUser(currentUser.uid, uid);
+        await followUser(currentUser.uid, uid, currentUser.displayName || '');
         setFollowing(true);
         setFollowers((n) => n + 1);
       }
@@ -389,6 +419,13 @@ export default function UserProfilePage() {
           {isOwnProfile ? (
             <div style={{ display: 'grid', gap: '0.5rem', justifyItems: 'end' }}>
               <span className="badge badge-accent">Your Profile</span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={openEditProfile}
+              >
+                Edit Profile
+              </button>
               <button
                 type="button"
                 className="btn"
@@ -721,6 +758,56 @@ export default function UserProfilePage() {
                 No results — try a different title.
               </p>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Edit Profile modal ── */}
+      {editProfileOpen && (
+        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-label="Edit profile">
+          <div className="confirm-modal" style={{ maxWidth: '440px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <h3 style={{ margin: 0 }}>Edit Profile</h3>
+              <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditProfileOpen(false)}>✕</button>
+            </div>
+            <form onSubmit={handleSaveProfile}>
+              <div style={{ display: 'grid', gap: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--clr-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                    Display Name *
+                  </label>
+                  <input
+                    className="form-control"
+                    value={editDisplayName}
+                    onChange={(e) => setEditDisplayName(e.target.value)}
+                    maxLength={50}
+                    required
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.82rem', color: 'var(--clr-muted)', display: 'block', marginBottom: '0.3rem' }}>
+                    Bio (optional)
+                  </label>
+                  <textarea
+                    className="form-control"
+                    rows={3}
+                    value={editBio}
+                    onChange={(e) => setEditBio(e.target.value)}
+                    maxLength={200}
+                    placeholder="Tell readers a bit about yourself..."
+                    style={{ resize: 'vertical' }}
+                  />
+                  <small style={{ color: 'var(--clr-muted)', fontSize: '0.73rem' }}>{editBio.length}/200</small>
+                </div>
+                {editProfileError && <div className="alert alert-error">{editProfileError}</div>}
+                <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                  <button type="button" className="btn btn-ghost" onClick={() => setEditProfileOpen(false)}>Cancel</button>
+                  <button type="submit" className="btn btn-primary" disabled={savingProfile}>
+                    {savingProfile ? 'Saving…' : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
+            </form>
           </div>
         </div>
       )}
