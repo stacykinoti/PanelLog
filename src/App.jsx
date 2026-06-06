@@ -13,8 +13,7 @@ import DashboardPage from './pages/DashboardPage';
 import DiaryPage from './pages/DiaryPage';
 import DiscoverPage from './pages/DiscoverPage';
 import SearchPage from './pages/SearchPage';
-import ReadListsPage from './pages/ReadListsPage';
-import DiscoverListsPage from './pages/DiscoverListsPage';
+import ListsPage from './pages/ListsPage';
 import JournalsPage from './pages/JournalsPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
@@ -129,18 +128,10 @@ export default function App() {
           )}
         />
         <Route
-          path="/readlists"
-          element={(
-            <ProtectedRoute>
-              <ReadListsPage showForm={showReadListForm} onShowForm={setShowReadListForm} />
-            </ProtectedRoute>
-          )}
-        />
-        <Route
           path="/lists"
           element={(
             <ProtectedRoute>
-              <DiscoverListsPage />
+              <ListsPage showForm={showReadListForm} onShowForm={setShowReadListForm} />
             </ProtectedRoute>
           )}
         />
