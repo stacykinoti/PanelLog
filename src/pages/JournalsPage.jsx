@@ -329,18 +329,20 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
                     </div>
                   </header>
 
-                  <div className="journal-card-head">
-                    <h3>{entry.title}</h3>
-                    <span className="badge badge-blue">Community</span>
-                  </div>
-
-                  {entry.coverUrl && (
-                    <div className="journal-cover-wrap">
-                      <img className="journal-cover" src={entry.coverUrl} alt={entry.comicTitle || entry.title} loading="lazy" />
+                  <div className="journal-content-row">
+                    {entry.coverUrl && (
+                      <div className="journal-thumb">
+                        <img src={entry.coverUrl} alt={entry.comicTitle || entry.title} loading="lazy" />
+                      </div>
+                    )}
+                    <div className="journal-content-body">
+                      <div className="journal-card-head">
+                        <h3>{entry.title}</h3>
+                        <span className="badge badge-blue">Community</span>
+                      </div>
+                      {renderJournalBody(entry, entryKey)}
                     </div>
-                  )}
-
-                  {renderJournalBody(entry, entryKey)}
+                  </div>
                 </article>
               );
             })
