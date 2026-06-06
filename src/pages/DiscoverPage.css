@@ -185,11 +185,17 @@
   font-weight: 700;
 }
 
+.discover-feed {
+  display: flex;
+  flex-direction: column;
+}
+
 .discover-feed-list {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  max-height: 380px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--clr-border) transparent;
