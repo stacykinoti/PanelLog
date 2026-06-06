@@ -37,13 +37,16 @@
 
 .diary-controls {
   display: grid;
-  grid-template-columns: 1.7fr 1fr 1fr;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 0.75rem;
   margin-bottom: 1rem;
 }
 
-.diary-grid {
-  margin-top: 0.5rem;
+.diary-list {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.65rem;
+  margin-top:     0.5rem;
 }
 
 @media (max-width: 900px) {

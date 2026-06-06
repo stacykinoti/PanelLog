@@ -161,11 +161,12 @@ export default function DiaryPage({ onQuickLog, onEditLog }) {
           <p>Try changing your filters or add a fresh comic log.</p>
         </div>
       ) : (
-        <section className="grid-auto diary-grid">
+        <section className="diary-list">
           {filteredLogs.map((entry) => (
             <ComicCard
               key={entry.id}
               entry={entry}
+              variant="row"
               onDelete={handleDelete}
               onEdit={onEditLog}
               onOpen={setSelectedPost}

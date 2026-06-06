@@ -1,15 +1,15 @@
 import StarRating from './StarRating';
 import './ComicCard.css';
 
-/** Format a Firestore Timestamp or Date as a readable string. */
 function formatDate(ts) {
   if (!ts) return '';
   const d = ts.toDate ? ts.toDate() : new Date(ts);
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
-  const { comicTitle, issueNumber, rating, synopsis, reflection, createdAt, coverUrl } = entry;
+export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) {
+  const { comicTitle, issueNumber, rating, synopsis, reflection, createdAt, coverUrl, genre } = entry;
+  const isRow         = variant === 'row';
   const isInteractive = typeof onOpen === 'function';
 
   const handleCardKeyDown = (event) => {
@@ -20,16 +20,89 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
     }
   };
 
+  const sharedProps = {
+    role:      isInteractive ? 'button' : 'article',
+    tabIndex:  isInteractive ? 0 : undefined,
+    onClick:   isInteractive ? () => onOpen(entry) : undefined,
+    onKeyDown: handleCardKeyDown,
+    'aria-label': isInteractive ? `Open discussion for ${comicTitle || 'comic entry'}` : undefined,
+  };
+
+  /* ── Row layout (Letterboxd-style) ── */
+  if (isRow) {
+    return (
+      <article
+        className={`comic-card comic-card--row pop-in ${isInteractive ? 'comic-card--interactive' : ''}`}
+        {...sharedProps}
+      >
+        {/* Left: portrait cover */}
+        <div className="comic-card__cover comic-card__cover--portrait">
+          {coverUrl ? (
+            <img src={coverUrl} alt={`${comicTitle} cover`} loading="lazy" />
+          ) : (
+            <div className="comic-card__cover-placeholder">
+              <span>{(comicTitle || '?')[0].toUpperCase()}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Right: all details */}
+        <div className="comic-card__body">
+          <div className="comic-card__row-head">
+            <div className="comic-card__title-group">
+              <h3 className="comic-card__title comic-card__title--dark">{comicTitle || 'Untitled'}</h3>
+              {issueNumber && (
+                <span className="comic-card__issue-badge">#{issueNumber}</span>
+              )}
+            </div>
+            <div className="comic-card__meta">
+              <span className="comic-card__date">{formatDate(createdAt)}</span>
+              {genre && <span className="badge badge-accent">{genre}</span>}
+            </div>
+          </div>
+
+          {rating > 0 && <StarRating value={rating} readOnly size="sm" />}
+
+          {synopsis && (
+            <p className="comic-card__synopsis">{synopsis}</p>
+          )}
+          {reflection && (
+            <p className="comic-card__reflection">"{reflection}"</p>
+          )}
+
+          {(onEdit || onDelete) && (
+            <div className="comic-card__actions">
+              {onEdit && (
+                <button
+                  className="btn btn-ghost btn-sm comic-card__edit"
+                  onClick={(e) => { e.stopPropagation(); onEdit(entry); }}
+                  aria-label="Edit log entry"
+                >
+                  ✏️ Edit
+                </button>
+              )}
+              {onDelete && (
+                <button
+                  className="btn btn-ghost btn-sm comic-card__delete"
+                  onClick={(e) => { e.stopPropagation(); onDelete(entry.id); }}
+                  aria-label="Delete log entry"
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </article>
+    );
+  }
+
+  /* ── Default grid card layout ── */
   return (
     <article
       className={`comic-card pop-in ${isInteractive ? 'comic-card--interactive' : ''}`}
-      role={isInteractive ? 'button' : 'article'}
-      tabIndex={isInteractive ? 0 : undefined}
-      onClick={isInteractive ? () => onOpen(entry) : undefined}
-      onKeyDown={handleCardKeyDown}
-      aria-label={isInteractive ? `Open discussion for ${comicTitle || 'comic entry'}` : undefined}
+      {...sharedProps}
     >
-      {/* Cover art (placeholder if no URL) */}
       <div className="comic-card__cover">
         {coverUrl ? (
           <img src={coverUrl} alt={`${comicTitle} cover`} loading="lazy" />
@@ -46,19 +119,15 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
         </div>
       </div>
 
-      {/* Body */}
       <div className="comic-card__body">
         <div className="comic-card__meta">
           <span className="comic-card__date">{formatDate(createdAt)}</span>
-          {rating > 0 && (
-            <StarRating value={rating} readOnly size="sm" />
-          )}
+          {rating > 0 && <StarRating value={rating} readOnly size="sm" />}
         </div>
 
         {synopsis && (
           <p className="comic-card__synopsis">{synopsis}</p>
         )}
-
         {reflection && (
           <p className="comic-card__reflection">"{reflection}"</p>
         )}
@@ -68,10 +137,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
             {onEdit && (
               <button
                 className="btn btn-ghost btn-sm comic-card__edit"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onEdit(entry);
-                }}
+                onClick={(e) => { e.stopPropagation(); onEdit(entry); }}
                 aria-label="Edit log entry"
               >
                 ✏️ Edit
@@ -80,10 +146,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen }) {
             {onDelete && (
               <button
                 className="btn btn-ghost btn-sm comic-card__delete"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onDelete(entry.id);
-                }}
+                onClick={(e) => { e.stopPropagation(); onDelete(entry.id); }}
                 aria-label="Delete log entry"
               >
                 Remove
