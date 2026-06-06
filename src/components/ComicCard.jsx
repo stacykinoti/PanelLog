@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import StarRating from './StarRating';
 import './ComicCard.css';
 
@@ -11,6 +12,9 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
   const { comicTitle, issueNumber, rating, synopsis, reflection, createdAt, coverUrl, genre } = entry;
   const isRow         = variant === 'row';
   const isInteractive = typeof onOpen === 'function';
+  const [expanded, setExpanded] = useState(false);
+
+  const hasExpandable = isRow && (synopsis || reflection);
 
   const handleCardKeyDown = (event) => {
     if (!isInteractive) return;
@@ -21,14 +25,14 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
   };
 
   const sharedProps = {
-    role:      isInteractive ? 'button' : 'article',
-    tabIndex:  isInteractive ? 0 : undefined,
-    onClick:   isInteractive ? () => onOpen(entry) : undefined,
-    onKeyDown: handleCardKeyDown,
+    role:         isInteractive ? 'button' : 'article',
+    tabIndex:     isInteractive ? 0 : undefined,
+    onClick:      isInteractive ? () => onOpen(entry) : undefined,
+    onKeyDown:    handleCardKeyDown,
     'aria-label': isInteractive ? `Open discussion for ${comicTitle || 'comic entry'}` : undefined,
   };
 
-  /* ── Row layout (Letterboxd-style) ── */
+  /* ── Row layout (Letterboxd-style) ───────────────────────────────────── */
   if (isRow) {
     return (
       <article
@@ -46,7 +50,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
           )}
         </div>
 
-        {/* Right: all details */}
+        {/* Right: details */}
         <div className="comic-card__body">
           <div className="comic-card__row-head">
             <div className="comic-card__title-group">
@@ -64,10 +68,25 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
           {rating > 0 && <StarRating value={rating} readOnly size="sm" />}
 
           {synopsis && (
-            <p className="comic-card__synopsis">{synopsis}</p>
+            <p className={`comic-card__synopsis ${!expanded ? 'comic-card__synopsis--clamped' : ''}`}>
+              {synopsis}
+            </p>
           )}
+
           {reflection && (
-            <p className="comic-card__reflection">"{reflection}"</p>
+            <p className={`comic-card__reflection ${!expanded ? 'comic-card__reflection--clamped' : ''}`}>
+              "{reflection}"
+            </p>
+          )}
+
+          {hasExpandable && (
+            <button
+              className="comic-card__read-more"
+              onClick={(e) => { e.stopPropagation(); setExpanded((v) => !v); }}
+              type="button"
+            >
+              {expanded ? 'Show less ↑' : 'Read more ↓'}
+            </button>
           )}
 
           {(onEdit || onDelete) && (
@@ -97,7 +116,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
     );
   }
 
-  /* ── Default grid card layout ── */
+  /* ── Default grid card layout ────────────────────────────────────────── */
   return (
     <article
       className={`comic-card pop-in ${isInteractive ? 'comic-card--interactive' : ''}`}

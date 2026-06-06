@@ -3,6 +3,12 @@
   padding-bottom: 2rem;
 }
 
+.recent-reads-list {
+  display:        flex;
+  flex-direction: column;
+  gap:            0.65rem;
+}
+
 .dashboard-header {
   display: flex;
   align-items: center;

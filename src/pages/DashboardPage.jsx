@@ -522,11 +522,12 @@ export default function DashboardPage({ onQuickLog, onEditLog }) {
               <p>Log your first comic to start building your visual reading journal.</p>
             </div>
           ) : (
-            <div className="grid-auto">
+            <div className="recent-reads-list">
               {recentLogs.map((entry) => (
                 <ComicCard
                   key={entry.id}
                   entry={entry}
+                  variant="row"
                   onDelete={handleDeleteFromCard}
                   onEdit={onEditLog}
                   onOpen={setSelectedLogPost}
