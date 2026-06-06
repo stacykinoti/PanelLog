@@ -16,10 +16,11 @@ import {
 } from '../firebase/services';
 import './DiscoverPage.css';
 
-const formatScore = (n) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
-const formatAge = (utc) => {
-  if (!utc) return '';
-  const diff = Math.floor((Date.now() / 1000) - utc);
+const formatAge = (dateStr) => {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  const diff = Math.floor((Date.now() - d.getTime()) / 1000);
   if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
   if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
   return `${Math.floor(diff / 86400)}d ago`;
@@ -69,39 +70,42 @@ export default function DiscoverPage({ onQuickLog }) {
     setLoadingReddit(true);
     setRedditError('');
 
-    Promise.allSettled(
-      ['comicbooks', 'Marvel', 'DCcomics'].map((sub) =>
-        fetch(`https://www.reddit.com/r/${sub}/hot.json?limit=6&raw_json=1`, { signal: controller.signal })
-          .then((res) => (res.ok ? res.json() : Promise.reject()))
-          .then((json) =>
-            (json?.data?.children || []).map(({ data: p }) => ({
-              id: p.id,
-              title: p.title,
-              url: `https://www.reddit.com${p.permalink}`,
-              score: p.score,
-              numComments: p.num_comments,
-              subreddit: p.subreddit,
-              createdUtc: p.created_utc,
-            }))
-          )
-      )
-    ).then((results) => {
-      if (controller.signal.aborted) return;
-      const posts = [];
-      results.forEach((r) => { if (r.status === 'fulfilled') posts.push(...r.value); });
-      const seen = new Set();
-      setRedditPosts(
-        posts
-          .filter((p) => { if (seen.has(p.id)) return false; seen.add(p.id); return true; })
-          .sort((a, b) => b.score - a.score)
-          .slice(0, 12)
-      );
-      setLoadingReddit(false);
-    }).catch((err) => {
-      if (err?.name === 'AbortError') return;
-      setRedditError('Could not load Reddit trends right now. Try refreshing.');
-      setLoadingReddit(false);
-    });
+    const fetchSub = (sub) => {
+      const rssUrl = encodeURIComponent(`https://www.reddit.com/r/${sub}/hot.rss?limit=10`);
+      return fetch(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`, { signal: controller.signal })
+        .then((res) => (res.ok ? res.json() : Promise.reject()))
+        .then((json) => {
+          if (json.status !== 'ok') return [];
+          return (json.items || []).map((item) => ({
+            id: item.guid || item.link,
+            title: item.title || '',
+            url: item.link || '',
+            subreddit: sub,
+            pubDate: item.pubDate || '',
+          }));
+        });
+    };
+
+    Promise.allSettled(['comicbooks', 'Marvel', 'DCcomics'].map(fetchSub))
+      .then((results) => {
+        if (controller.signal.aborted) return;
+        const posts = [];
+        results.forEach((r) => { if (r.status === 'fulfilled') posts.push(...r.value); });
+        const seen = new Set();
+        const unique = posts.filter((p) => {
+          if (seen.has(p.id)) return false;
+          seen.add(p.id);
+          return true;
+        });
+        unique.sort((a, b) => new Date(b.pubDate) - new Date(a.pubDate));
+        setRedditPosts(unique.slice(0, 12));
+        setLoadingReddit(false);
+      })
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setRedditError('Could not load Reddit trends right now. Try refreshing.');
+        setLoadingReddit(false);
+      });
   }, []);
 
   useEffect(() => { loadReddit(); }, [loadReddit]);
@@ -538,16 +542,11 @@ export default function DiscoverPage({ onQuickLog }) {
                     rel="noopener noreferrer"
                     className="reddit-post"
                   >
-                    <div className="reddit-post__score">
-                      <span>▲</span>
-                      <span>{formatScore(post.score)}</span>
-                    </div>
                     <div className="reddit-post__body">
                       <p className="reddit-post__title">{post.title}</p>
                       <div className="reddit-post__meta">
                         <span className="reddit-badge">r/{post.subreddit}</span>
-                        <span>💬 {post.numComments.toLocaleString()}</span>
-                        <span>{formatAge(post.createdUtc)}</span>
+                        {post.pubDate && <span>{formatAge(post.pubDate)}</span>}
                       </div>
                     </div>
                   </a>
