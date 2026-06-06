@@ -15,6 +15,7 @@ import {
   writeBatch,
   arrayUnion,
   arrayRemove,
+  increment,
 } from 'firebase/firestore';
 import { updateProfile } from 'firebase/auth';
 import { db, auth, isFirebaseEnabled, getFirebaseSetupIssues } from './config';
@@ -656,6 +657,32 @@ export const getPublicReadLists = async (options = {}) => {
 
   const snap = await runFirestoreRead(() => getDocs(q), 'getPublicReadLists', { docs: [] }, 1);
   return toSortedOwnedRows((snap?.docs || []).map((d) => ({ id: d.id, ...d.data() })), true);
+};
+
+export const likeReadList = async (readListId, uid) => {
+  if (!readListId || !uid || !isFirebaseEnabled) return;
+  ensureFirebaseWriteReady('likeReadList');
+  await runFirestoreWrite(
+    () => updateDoc(doc(db, 'readLists', readListId), {
+      likedBy: arrayUnion(uid),
+      likes: increment(1),
+    }),
+    'likeReadList',
+    1
+  );
+};
+
+export const unlikeReadList = async (readListId, uid) => {
+  if (!readListId || !uid || !isFirebaseEnabled) return;
+  ensureFirebaseWriteReady('unlikeReadList');
+  await runFirestoreWrite(
+    () => updateDoc(doc(db, 'readLists', readListId), {
+      likedBy: arrayRemove(uid),
+      likes: increment(-1),
+    }),
+    'unlikeReadList',
+    1
+  );
 };
 
 // ── Journals ─────────────────────────────────────────────────────────────────

@@ -124,6 +124,11 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }
                 Journals
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/lists" onClick={() => setMenuOpen(false)}>
+                Lists
+              </NavLink>
+            </li>
             <li className="navbar-mobile-only navbar-mobile-user">
               <Link to={`/profile/${currentUser.uid}`} onClick={() => setMenuOpen(false)}>
                 <span className="navbar-mobile-avatar">{initials}</span>

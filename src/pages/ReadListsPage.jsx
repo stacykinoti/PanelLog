@@ -10,43 +10,16 @@ import {
 } from '../firebase/services';
 import './ReadListsPage.css';
 
-const emptyForm = {
-  name: '',
-  description: '',
-  isPublic: false,
-  itemsText: '',
-};
+const emptyForm = { name: '', description: '', isPublic: false };
 
-const toItems = (itemsText) => {
-  return String(itemsText || '')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const [comicTitle, issueNumber = ''] = line.split('#');
-      return {
-        comicTitle: String(comicTitle || '').trim(),
-        issueNumber: String(issueNumber || '').trim(),
-        completed: false,
-      };
-    })
-    .filter((item) => item.comicTitle);
-};
-
-const itemsToText = (items = []) => (
-  items
-    .map((item) => {
-      const title = String(item?.comicTitle || '').trim();
-      const issue = String(item?.issueNumber || '').trim();
-      return issue ? `${title} #${issue}` : title;
-    })
-    .join('\n')
-);
+const blankItem = () => ({ comicTitle: '', issueNumber: '', note: '', completed: false });
 
 export default function ReadListsPage({ showForm = false, onShowForm }) {
   const { currentUser } = useAuth();
   const [lists, setLists] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [formItems, setFormItems] = useState([]);
+  const [newItemInput, setNewItemInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState('');
   const [error, setError] = useState('');
@@ -54,16 +27,11 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
   const [savingCompletion, setSavingCompletion] = useState({});
   const [listToDelete, setListToDelete] = useState(null);
 
-  useEffect(() => {
-    setShowFormLocal(showForm);
-  }, [showForm]);
+  useEffect(() => { setShowFormLocal(showForm); }, [showForm]);
 
   useEffect(() => {
     if (!currentUser?.uid) return () => {};
-
-    return subscribeToUserReadLists(currentUser.uid, (rows) => {
-      setLists(rows);
-    });
+    return subscribeToUserReadLists(currentUser.uid, setLists);
   }, [currentUser?.uid]);
 
   const stats = useMemo(() => {
@@ -75,13 +43,15 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
 
   const resetForm = () => {
     setForm(emptyForm);
+    setFormItems([]);
+    setNewItemInput('');
     setEditingId('');
     setError('');
     setShowFormLocal(false);
     if (onShowForm) onShowForm(false);
   };
 
-  const formatDateDetailed = (value) => {
+  const formatDate = (value) => {
     if (!value) return 'Recently created';
     const d = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
     if (Number.isNaN(d.getTime())) return 'Recently created';
@@ -90,64 +60,65 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
 
   const getInitials = (name) => {
     const label = String(name || 'Reader').trim();
-    if (!label) return 'R';
     const parts = label.split(/\s+/).slice(0, 2);
-    return parts.map((part) => part[0]?.toUpperCase() || '').join('') || 'R';
+    return parts.map((p) => p[0]?.toUpperCase() || '').join('') || 'R';
   };
+
+  // ── Item editor helpers ────────────────────────────────────────────────────
+
+  const addNewItem = () => {
+    const line = newItemInput.trim();
+    if (!line) return;
+    const [comicTitle, issueNumber = ''] = line.split('#');
+    if (!comicTitle.trim()) return;
+    setFormItems((prev) => [...prev, { comicTitle: comicTitle.trim(), issueNumber: issueNumber.trim(), note: '', completed: false }]);
+    setNewItemInput('');
+  };
+
+  const removeFormItem = (index) =>
+    setFormItems((prev) => prev.filter((_, i) => i !== index));
+
+  const moveFormItem = (index, dir) => {
+    setFormItems((prev) => {
+      const next = [...prev];
+      const target = index + dir;
+      if (target < 0 || target >= next.length) return prev;
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  };
+
+  const updateFormItemField = (index, field, value) =>
+    setFormItems((prev) => prev.map((item, i) => i === index ? { ...item, [field]: value } : item));
+
+  // ── Card actions ───────────────────────────────────────────────────────────
 
   const toggleItemCompletion = async (listId, itemIndex) => {
     const list = lists.find((l) => l.id === listId);
     if (!list || !Array.isArray(list.items) || !list.items[itemIndex]) return;
-
     const key = `${listId}-${itemIndex}`;
     setSavingCompletion((prev) => ({ ...prev, [key]: true }));
-
     try {
-      const updatedItems = list.items.map((item, idx) => {
-        if (idx === itemIndex) {
-          return { ...item, completed: !Boolean(item.completed) };
-        }
-        return item;
-      });
-
-      const payload = {
-        name: list.name,
-        description: list.description || '',
-        isPublic: Boolean(list.isPublic),
-        items: updatedItems,
-      };
-
-      await updateReadList(currentUser.uid, listId, payload);
-    } catch (err) {
-      console.error('Failed to save completion status:', err);
+      const updatedItems = list.items.map((item, idx) =>
+        idx === itemIndex ? { ...item, completed: !Boolean(item.completed) } : item
+      );
+      await updateReadList(currentUser.uid, listId, { name: list.name, description: list.description || '', isPublic: Boolean(list.isPublic), items: updatedItems });
+    } catch {
+      // silent
     } finally {
-      setSavingCompletion((prev) => {
-        const next = { ...prev };
-        delete next[key];
-        return next;
-      });
+      setSavingCompletion((prev) => { const n = { ...prev }; delete n[key]; return n; });
     }
   };
+
+  // ── Form submit ────────────────────────────────────────────────────────────
 
   const submit = async (e) => {
     e.preventDefault();
     if (!currentUser?.uid) return;
-
-    if (!String(form.name || '').trim()) {
-      setError('Read list name is required.');
-      return;
-    }
-
+    if (!String(form.name || '').trim()) { setError('Read list name is required.'); return; }
     setSubmitting(true);
     setError('');
-
-    const payload = {
-      name: form.name,
-      description: form.description,
-      isPublic: form.isPublic,
-      items: toItems(form.itemsText),
-    };
-
+    const payload = { name: form.name, description: form.description, isPublic: form.isPublic, items: formItems };
     try {
       if (editingId) {
         await updateReadList(currentUser.uid, editingId, payload);
@@ -164,12 +135,15 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
 
   const startEdit = (list) => {
     setEditingId(list.id);
-    setForm({
-      name: list.name || '',
-      description: list.description || '',
-      isPublic: Boolean(list.isPublic),
-      itemsText: itemsToText(list.items || []),
-    });
+    setForm({ name: list.name || '', description: list.description || '', isPublic: Boolean(list.isPublic) });
+    setFormItems((list.items || []).map((item) => ({
+      comicTitle: String(item.comicTitle || '').trim(),
+      issueNumber: String(item.issueNumber || '').trim(),
+      note: String(item.note || '').trim(),
+      completed: Boolean(item.completed),
+    })));
+    setShowFormLocal(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const remove = (listId) => setListToDelete(listId);
@@ -195,7 +169,7 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
             Build private planning lists or publish public lists your followers can browse.
           </p>
         </div>
-        <Link to="/discover" className="btn btn-ghost">Explore Community</Link>
+        <Link to="/lists" className="btn btn-ghost">Discover Lists</Link>
       </header>
 
       <section className="readlists-stats fade-up">
@@ -206,53 +180,90 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
       </section>
 
       {showFormLocal && (
-      <section className="card readlists-form-wrap fade-up">
-        <h2>{editingId ? 'Edit Read List' : 'Create Read List'}</h2>
-        <form className="readlists-form" onSubmit={submit}>
-          <input
-            className="form-control"
-            placeholder="List name (e.g., X-Men Essentials)"
-            value={form.name}
-            required
-            onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-          />
-          <textarea
-            className="form-control"
-            placeholder="Short description"
-            value={form.description}
-            onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
-          />
-          <textarea
-            className="form-control"
-            placeholder="One comic per line. Use optional issue with #, e.g. Saga #1"
-            value={form.itemsText}
-            onChange={(e) => setForm((f) => ({ ...f, itemsText: e.target.value }))}
-          />
+        <section className="card readlists-form-wrap fade-up">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+            <h2 style={{ margin: 0 }}>{editingId ? 'Edit Read List' : 'Create Read List'}</h2>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={resetForm}>✕</button>
+          </div>
 
-          <label className="readlists-visibility">
+          <form className="readlists-form" onSubmit={submit}>
             <input
-              type="checkbox"
-              checked={form.isPublic}
-              onChange={(e) => setForm((f) => ({ ...f, isPublic: e.target.checked }))}
+              className="form-control"
+              placeholder="List name (e.g., X-Men Essentials)"
+              value={form.name}
+              required
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
             />
-            <span>Make this list public and shareable</span>
-          </label>
+            <textarea
+              className="form-control"
+              placeholder="Short description (optional)"
+              value={form.description}
+              rows={2}
+              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+            />
 
-          {error && <div className="alert alert-error">{error}</div>}
+            {/* ── Per-item editor ── */}
+            <div className="rl-item-editor">
+              <p className="rl-item-editor__label">Comics in this list</p>
 
-          <div className="readlists-actions">
-            <button className="btn btn-primary" disabled={submitting} type="submit">
-              {submitting ? 'Saving...' : editingId ? 'Update List' : 'Create List'}
-            </button>
-            {editingId && (
-              <button type="button" className="btn btn-ghost" onClick={resetForm}>Cancel Edit</button>
-            )}
-              {!editingId && (
-                <button type="button" className="btn btn-ghost" onClick={resetForm}>Cancel</button>
+              {formItems.length === 0 && (
+                <p className="rl-item-editor__empty">No items yet — add your first comic below.</p>
               )}
+
+              <ul className="rl-item-list">
+                {formItems.map((item, index) => (
+                  <li key={index} className="rl-item-row">
+                    <div className="rl-item-order">
+                      <button type="button" className="rl-order-btn" onClick={() => moveFormItem(index, -1)} disabled={index === 0} aria-label="Move up">↑</button>
+                      <button type="button" className="rl-order-btn" onClick={() => moveFormItem(index, 1)} disabled={index === formItems.length - 1} aria-label="Move down">↓</button>
+                    </div>
+                    <div className="rl-item-body">
+                      <span className="rl-item-title">
+                        {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
+                      </span>
+                      <input
+                        className="rl-item-note-input"
+                        placeholder="Add a note… (optional)"
+                        value={item.note}
+                        onChange={(e) => updateFormItemField(index, 'note', e.target.value)}
+                      />
+                    </div>
+                    <button type="button" className="rl-item-remove" onClick={() => removeFormItem(index)} aria-label="Remove item">✕</button>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="rl-add-item-row">
+                <input
+                  className="form-control"
+                  placeholder="Add comic — e.g. Saga #1"
+                  value={newItemInput}
+                  onChange={(e) => setNewItemInput(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addNewItem(); } }}
+                />
+                <button type="button" className="btn btn-ghost btn-sm" onClick={addNewItem}>+ Add</button>
+              </div>
             </div>
-        </form>
-      </section>
+
+            <label className="readlists-visibility">
+              <input
+                type="checkbox"
+                checked={form.isPublic}
+                onChange={(e) => setForm((f) => ({ ...f, isPublic: e.target.checked }))}
+              />
+              <span>Make this list public and discoverable</span>
+            </label>
+
+            {error && <div className="alert alert-error">{error}</div>}
+
+            <div className="readlists-actions">
+              <button className="btn btn-primary" disabled={submitting} type="submit">
+                {submitting ? 'Saving...' : editingId ? 'Update List' : 'Create List'}
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={resetForm}>Cancel</button>
+            </div>
+          </form>
+        </section>
       )}
 
       <section className="readlists-grid fade-up">
@@ -260,16 +271,18 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
           <div className="empty-state card">
             <div className="empty-icon">📚</div>
             <h3>No read lists yet</h3>
-            <p>Create your first list to organize what you will read next.</p>
+            <p>Create your first list to organise what you want to read next.</p>
           </div>
         ) : (
           lists.map((list) => {
             const totalItems = (list.items || []).length;
             const completedItems = (list.items || []).filter((i) => i.completed).length;
             const progress = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
+            const likeCount = Number(list.likes) || 0;
+
             return (
-            <article key={list.id} className="card readlist-card">
-              <div className="readlist-card-top">
+              <article key={list.id} className="card readlist-card">
+                <div className="readlist-card-top">
                   <div>
                     <h3>{list.name}</h3>
                     <div className="readlist-creator-info">
@@ -280,65 +293,79 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
                       </span>
                       <div>
                         <p className="readlist-creator-name">{list.displayName || 'Reader'}</p>
-                        <p className="readlist-created-date">{formatDateDetailed(list.createdAt)}</p>
+                        <p className="readlist-created-date">{formatDate(list.createdAt)}</p>
                       </div>
                     </div>
                   </div>
-                <span className={`badge ${list.isPublic ? 'badge-accent' : 'badge-blue'}`}>
-                  {list.isPublic ? 'Public' : 'Private'}
-                </span>
-              </div>
-              {list.description && <p className="readlist-description">{list.description}</p>}
-
-              <ul className="readlist-items">
-                {(list.items || []).slice(0, 6).map((item, index) => {
-                  const itemKey = `${list.id}-${index}`;
-                  const isCompleted = Boolean(item.completed);
-                  const isSaving = savingCompletion[itemKey];
-                  return (
-                    <li key={itemKey} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={isCompleted}
-                        onChange={() => toggleItemCompletion(list.id, index)}
-                        disabled={isSaving}
-                        style={{ cursor: isSaving ? 'not-allowed' : 'pointer', opacity: isSaving ? 0.6 : 1 }}
-                        aria-label={`Mark ${item.comicTitle} as done`}
-                      />
-                      <span style={isCompleted ? { textDecoration: 'line-through', opacity: 0.6 } : {}}>
-                        {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-              {totalItems > 6 && (
-                <p className="readlist-overflow">+ {totalItems - 6} more</p>
-              )}
-
-              {totalItems > 0 && (
-                <div className="readlist-progress">
-                  <div className="readlist-progress-bar">
-                    <div className="readlist-progress-fill" style={{ width: `${progress}%` }} />
-                  </div>
-                  <span className="readlist-progress-label">{completedItems}/{totalItems} read</span>
+                  <span className={`badge ${list.isPublic ? 'badge-accent' : 'badge-blue'}`}>
+                    {list.isPublic ? 'Public' : 'Private'}
+                  </span>
                 </div>
-              )}
 
-              <div className="readlist-actions">
-                <button type="button" className="btn btn-sm btn-ghost" onClick={() => startEdit(list)}>Edit</button>
-                <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(list.id)}>Delete</button>
-              </div>
-            </article>
+                {list.description && <p className="readlist-description">{list.description}</p>}
+
+                <ul className="readlist-items">
+                  {(list.items || []).slice(0, 6).map((item, index) => {
+                    const itemKey = `${list.id}-${index}`;
+                    const isCompleted = Boolean(item.completed);
+                    const isSaving = savingCompletion[itemKey];
+                    return (
+                      <li key={itemKey} className="readlist-item-entry-wrap">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                          <input
+                            type="checkbox"
+                            checked={isCompleted}
+                            onChange={() => toggleItemCompletion(list.id, index)}
+                            disabled={isSaving}
+                            style={{ cursor: isSaving ? 'not-allowed' : 'pointer', opacity: isSaving ? 0.6 : 1 }}
+                            aria-label={`Mark ${item.comicTitle} as done`}
+                          />
+                          <span style={isCompleted ? { textDecoration: 'line-through', opacity: 0.55 } : {}}>
+                            {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
+                          </span>
+                        </div>
+                        {item.note && (
+                          <p className="readlist-item-note">{item.note}</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+
+                {totalItems > 6 && (
+                  <p className="readlist-overflow">+ {totalItems - 6} more</p>
+                )}
+
+                {totalItems > 0 && (
+                  <div className="readlist-progress">
+                    <div className="readlist-progress-bar">
+                      <div className="readlist-progress-fill" style={{ width: `${progress}%` }} />
+                    </div>
+                    <span className="readlist-progress-label">{completedItems}/{totalItems} read</span>
+                  </div>
+                )}
+
+                <div className="readlist-footer">
+                  <div className="readlist-actions">
+                    <button type="button" className="btn btn-sm btn-ghost" onClick={() => startEdit(list)}>Edit</button>
+                    <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(list.id)}>Delete</button>
+                  </div>
+                  {list.isPublic && (
+                    <span className="readlist-like-count" title="Total likes from other readers">
+                      ♥ {likeCount}
+                    </span>
+                  )}
+                </div>
+              </article>
             );
           })
         )}
       </section>
 
       {listToDelete && (
-        <div className="confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="del-list-title">
+        <div className="confirm-overlay" role="dialog" aria-modal="true">
           <div className="confirm-modal">
-            <h3 id="del-list-title">Delete Read List?</h3>
+            <h3>Delete Read List?</h3>
             <p style={{ color: 'var(--clr-muted)', fontSize: '0.9rem' }}>
               This will permanently remove the list and all its items. This cannot be undone.
             </p>
