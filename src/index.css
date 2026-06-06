@@ -2,7 +2,7 @@
    PanelLog — Editorial Light Theme
    ─────────────────────────────────────────────────────────────────────────── */
 
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,700;0,9..144,800;0,9..144,900;1,9..144,700;1,9..144,800;1,9..144,900&family=Inter:wght@400;500;600;700;800&display=swap');
 
 :root {
   --clr-bg:        #F8F6F1;
@@ -33,9 +33,9 @@
   --shadow-accent: 0 4px 18px rgba(181,41,28,0.28);
   --shadow-warm:   0 4px 16px rgba(155,107,20,0.22);
 
-  --font-display: 'Playfair Display', Georgia, serif;
+  --font-display: 'Fraunces', Georgia, serif;
   --font-body:    'Inter', system-ui, sans-serif;
-  --font-serif:   'Playfair Display', Georgia, serif;
+  --font-serif:   'Fraunces', Georgia, serif;
 
   --transition: 180ms ease;
   --navbar-height: 64px;
