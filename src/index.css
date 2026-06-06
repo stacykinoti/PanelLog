@@ -41,6 +41,38 @@
   --navbar-height: 64px;
 }
 
+/* ── Midnight Slate Dark Mode ─────────────────────────────────────────────── */
+[data-theme="dark"] {
+  --clr-bg:        #141D2B;
+  --clr-surface:   #1C2638;
+  --clr-surface2:  #253042;
+  --clr-border:    rgba(255, 255, 255, 0.09);
+  --clr-border-hi: rgba(255, 255, 255, 0.05);
+
+  --clr-accent:      #C4352A;
+  --clr-accent-hi:   #D4453A;
+  --clr-accent-warm: #B07820;
+  --clr-accent2:     #A05030;
+  --clr-accent3:     #3D8A65;
+  --clr-text:        #E8EDF3;
+  --clr-muted:       #7A8FA6;
+  --clr-success:     #3D8A65;
+  --clr-star:        #D4A820;
+  --clr-live:        #E03B2C;
+
+  --shadow-card:   0 1px 4px rgba(0,0,0,0.4), 0 4px 14px rgba(0,0,0,0.28);
+  --shadow-pop:    0 8px 36px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06);
+  --shadow-accent: 0 4px 18px rgba(196,53,42,0.38);
+  --shadow-warm:   0 4px 16px rgba(176,120,32,0.28);
+}
+
+[data-theme="dark"] body {
+  background-image:
+    radial-gradient(ellipse 55% 35% at 0% 0%,   rgba(196, 53, 42, 0.07)  0%, transparent 60%),
+    radial-gradient(ellipse 40% 28% at 100% 5%,  rgba(176, 120, 32, 0.04) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 40% at 50% 100%, rgba(61, 138, 101, 0.04) 0%, transparent 60%);
+}
+
 /* ── Reset & Base ─────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 

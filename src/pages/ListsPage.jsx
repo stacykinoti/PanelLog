@@ -478,87 +478,92 @@ export default function ListsPage({ showForm = false, onShowForm }) {
                 const progress = totalItems > 0 ? Math.round((completedItems / totalItems) * 100) : 0;
                 const likeCount = Number(list.likes) || 0;
 
+                const coverItems = (list.items || []).filter((i) => i.coverUrl);
+                const hasCovers = coverItems.length > 0;
+
                 return (
                   <article key={list.id} className="card readlist-card">
-                    {(list.items || []).some((i) => i.coverUrl) && (
-                      <div className="readlist-cover-strip">
-                        {(list.items || []).filter((i) => i.coverUrl).slice(0, 5).map((item, i) => (
-                          <div key={i} className="readlist-cover-chip">
+                    {hasCovers && (
+                      <div className="readlist-card-covers">
+                        {coverItems.slice(0, 4).map((item, i) => (
+                          <div key={i} className="readlist-cover-slot">
                             <img src={item.coverUrl} alt={item.comicTitle} loading="lazy" />
                           </div>
                         ))}
                       </div>
                     )}
 
-                    <div className="readlist-card-top">
-                      <div>
-                        <h3>{list.name}</h3>
-                        <div className="readlist-creator-info">
-                          <span className="readlist-creator-avatar" style={{
-                            backgroundColor: `hsl(${Math.abs(String(list.displayName || 'Reader').charCodeAt(0) * 7) % 360}, 70%, 55%)`,
-                          }}>
-                            {getInitials(list.displayName)}
-                          </span>
-                          <div>
-                            <p className="readlist-creator-name">{list.displayName || 'Reader'}</p>
-                            <p className="readlist-created-date">{formatDate(list.createdAt)}</p>
+                    <div className="readlist-card-body">
+                      <div className="readlist-card-top">
+                        <div>
+                          <h3>{list.name}</h3>
+                          <div className="readlist-creator-info">
+                            <span className="readlist-creator-avatar" style={{
+                              backgroundColor: `hsl(${Math.abs(String(list.displayName || 'Reader').charCodeAt(0) * 7) % 360}, 70%, 55%)`,
+                            }}>
+                              {getInitials(list.displayName)}
+                            </span>
+                            <div>
+                              <p className="readlist-creator-name">{list.displayName || 'Reader'}</p>
+                              <p className="readlist-created-date">{formatDate(list.createdAt)}</p>
+                            </div>
                           </div>
                         </div>
-                      </div>
-                      <span className={`badge ${list.isPublic ? 'badge-accent' : 'badge-blue'}`}>
-                        {list.isPublic ? 'Public' : 'Private'}
-                      </span>
-                    </div>
-
-                    {list.description && <p className="readlist-description">{list.description}</p>}
-
-                    <ul className="readlist-items">
-                      {(list.items || []).slice(0, 6).map((item, index) => {
-                        const itemKey = `${list.id}-${index}`;
-                        const isCompleted = Boolean(item.completed);
-                        const isSaving = savingCompletion[itemKey];
-                        return (
-                          <li key={itemKey} className="readlist-item-entry-wrap">
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                              <input
-                                type="checkbox"
-                                checked={isCompleted}
-                                onChange={() => toggleItemCompletion(list.id, index)}
-                                disabled={isSaving}
-                                style={{ cursor: isSaving ? 'not-allowed' : 'pointer', opacity: isSaving ? 0.6 : 1 }}
-                                aria-label={`Mark ${item.comicTitle} as done`}
-                              />
-                              <span style={isCompleted ? { textDecoration: 'line-through', opacity: 0.55 } : {}}>
-                                {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
-                              </span>
-                            </div>
-                            {item.note && <p className="readlist-item-note">{item.note}</p>}
-                          </li>
-                        );
-                      })}
-                    </ul>
-
-                    {totalItems > 6 && <p className="readlist-overflow">+ {totalItems - 6} more</p>}
-
-                    {totalItems > 0 && (
-                      <div className="readlist-progress">
-                        <div className="readlist-progress-bar">
-                          <div className="readlist-progress-fill" style={{ width: `${progress}%` }} />
-                        </div>
-                        <span className="readlist-progress-label">{completedItems}/{totalItems} read</span>
-                      </div>
-                    )}
-
-                    <div className="readlist-footer">
-                      <div className="readlist-actions">
-                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => startEdit(list)}>Edit</button>
-                        <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(list.id)}>Delete</button>
-                      </div>
-                      {list.isPublic && (
-                        <span className="readlist-like-count" title="Total likes from other readers">
-                          ♥ {likeCount}
+                        <span className={`badge ${list.isPublic ? 'badge-accent' : 'badge-blue'}`}>
+                          {list.isPublic ? 'Public' : 'Private'}
                         </span>
+                      </div>
+
+                      {list.description && <p className="readlist-description">{list.description}</p>}
+
+                      <ul className="readlist-items">
+                        {(list.items || []).slice(0, 6).map((item, index) => {
+                          const itemKey = `${list.id}-${index}`;
+                          const isCompleted = Boolean(item.completed);
+                          const isSaving = savingCompletion[itemKey];
+                          return (
+                            <li key={itemKey} className="readlist-item-entry-wrap">
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={isCompleted}
+                                  onChange={() => toggleItemCompletion(list.id, index)}
+                                  disabled={isSaving}
+                                  style={{ cursor: isSaving ? 'not-allowed' : 'pointer', opacity: isSaving ? 0.6 : 1 }}
+                                  aria-label={`Mark ${item.comicTitle} as done`}
+                                />
+                                <span style={isCompleted ? { textDecoration: 'line-through', opacity: 0.55 } : {}}>
+                                  {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
+                                </span>
+                              </div>
+                              {item.note && <p className="readlist-item-note">{item.note}</p>}
+                            </li>
+                          );
+                        })}
+                      </ul>
+
+                      {totalItems > 6 && <p className="readlist-overflow">+ {totalItems - 6} more</p>}
+
+                      {totalItems > 0 && (
+                        <div className="readlist-progress">
+                          <div className="readlist-progress-bar">
+                            <div className="readlist-progress-fill" style={{ width: `${progress}%` }} />
+                          </div>
+                          <span className="readlist-progress-label">{completedItems}/{totalItems} read</span>
+                        </div>
                       )}
+
+                      <div className="readlist-footer">
+                        <div className="readlist-actions">
+                          <button type="button" className="btn btn-sm btn-ghost" onClick={() => startEdit(list)}>Edit</button>
+                          <button type="button" className="btn btn-sm btn-danger" onClick={() => remove(list.id)}>Delete</button>
+                        </div>
+                        {list.isPublic && (
+                          <span className="readlist-like-count" title="Total likes from other readers">
+                            ♥ {likeCount}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </article>
                 );

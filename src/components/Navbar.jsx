@@ -15,7 +15,7 @@ function timeAgo(value) {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }) {
+export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList, theme, onToggleTheme }) {
   const { currentUser, logout } = useAuth();
   const navigate                = useNavigate();
   const location                = useLocation();
@@ -195,6 +195,19 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList }
               {isQuickLogPage && (
                 <button className="btn btn-primary btn-sm" onClick={onQuickLog}>
                   + Log Comic
+                </button>
+              )}
+
+              {/* Theme toggle */}
+              {onToggleTheme && (
+                <button
+                  type="button"
+                  className="theme-toggle"
+                  onClick={onToggleTheme}
+                  aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                  title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                >
+                  {theme === 'dark' ? '☀' : '☾'}
                 </button>
               )}
 

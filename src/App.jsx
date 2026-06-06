@@ -21,6 +21,7 @@ import UserProfilePage from './pages/UserProfilePage';
 import VerificationPendingPage from './pages/VerificationPendingPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { backfillUserLogsToActivityFeed } from './firebase/services';
+import { useTheme } from './context/useTheme';
 
 function RootRedirect() {
   const { currentUser } = useAuth();
@@ -30,6 +31,7 @@ function RootRedirect() {
 export default function App() {
   const { currentUser } = useAuth();
   const isVerifiedUser = Boolean(currentUser?.emailVerified);
+  const { theme, toggleTheme } = useTheme();
   const [quickLogOpen, setQuickLogOpen] = useState(false);
   const [quickLogPrefill, setQuickLogPrefill] = useState(null);
   const [quickLogEditMode, setQuickLogEditMode] = useState(false);
@@ -85,7 +87,7 @@ export default function App() {
 
   return (
     <BrowserRouter future={{ v7_relativeSplatPath: true }}>
-      <Navbar onQuickLog={() => openQuickLog()} onShareThoughts={openJournalEditor} onCreateReadList={openReadListForm} />
+      <Navbar onQuickLog={() => openQuickLog()} onShareThoughts={openJournalEditor} onCreateReadList={openReadListForm} theme={theme} onToggleTheme={toggleTheme} />
 
       <Routes>
         <Route path="/" element={<RootRedirect />} />

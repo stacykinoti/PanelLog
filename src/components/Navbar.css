@@ -330,3 +330,28 @@
   .navbar-inner { padding: 0 8px; }
   .navbar-logo  { font-size: 1.3rem; }
 }
+
+/* ── Theme toggle button ── */
+.theme-toggle {
+  background:    none;
+  border:        1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  color:         var(--clr-muted);
+  cursor:        pointer;
+  font-size:     1rem;
+  line-height:   1;
+  padding:       0.32rem 0.48rem;
+  transition:    color var(--transition), border-color var(--transition), background var(--transition);
+  flex-shrink:   0;
+}
+.theme-toggle:hover {
+  color:         var(--clr-text);
+  border-color:  var(--clr-accent);
+  background:    rgba(181, 41, 28, 0.06);
+}
+
+/* ── Dark mode navbar overrides ── */
+[data-theme="dark"] .navbar {
+  background: rgba(20, 29, 43, 0.97);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
