@@ -93,7 +93,6 @@
 
 .readlists-form-wrap {
   margin-bottom: 1rem;
-  overflow: visible;
 }
 
 .readlists-form {
@@ -309,7 +308,6 @@
   border-radius: var(--radius-sm);
   padding: 0.85rem;
   background: var(--clr-surface2);
-  overflow: visible;
 }
 
 .rl-item-editor__label {
