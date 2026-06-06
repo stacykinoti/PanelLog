@@ -120,6 +120,7 @@
   display: grid;
   grid-template-columns: 1fr 1.2fr;
   gap: 0.9rem;
+  align-items: start;
 }
 
 .discover-subtitle {
@@ -185,17 +186,11 @@
   font-weight: 700;
 }
 
-.discover-feed {
-  display: flex;
-  flex-direction: column;
-}
-
 .discover-feed-list {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  flex: 1;
-  min-height: 0;
+  max-height: 380px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--clr-border) transparent;
