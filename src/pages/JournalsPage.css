@@ -174,19 +174,19 @@
 }
 
 .journal-thumb {
-  width:        120px;
-  min-width:    120px;
-  height:       120px;
-  flex-shrink:  0;
+  width:         110px;
+  min-width:     110px;
+  aspect-ratio:  2 / 3;
+  flex-shrink:   0;
   border-radius: var(--radius);
-  overflow:     hidden;
-  background:   var(--clr-surface2);
+  overflow:      hidden;
+  background:    var(--clr-surface2);
 }
 
 .journal-thumb img {
   width:      100%;
   height:     100%;
-  object-fit: cover;
+  object-fit: contain;
   display:    block;
   transition: transform 0.4s ease;
 }
@@ -456,9 +456,9 @@
   }
 
   .journal-thumb {
-    width:     100%;
-    min-width: 0;
-    height:    180px;
+    width:        160px;
+    min-width:    160px;
+    aspect-ratio: 2 / 3;
   }
 }
 
