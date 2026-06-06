@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import {
   createReadList,
   deleteReadList,
+  getCommunityComicHints,
   getFirestoreErrorMessage,
+  searchComics,
   subscribeToUserReadLists,
   updateReadList,
 } from '../firebase/services';
@@ -12,20 +14,23 @@ import './ReadListsPage.css';
 
 const emptyForm = { name: '', description: '', isPublic: false };
 
-const blankItem = () => ({ comicTitle: '', issueNumber: '', note: '', completed: false });
+const blankItem = () => ({ comicTitle: '', issueNumber: '', note: '', completed: false, coverUrl: '' });
 
 export default function ReadListsPage({ showForm = false, onShowForm }) {
   const { currentUser } = useAuth();
   const [lists, setLists] = useState([]);
   const [form, setForm] = useState(emptyForm);
   const [formItems, setFormItems] = useState([]);
-  const [newItemInput, setNewItemInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [editingId, setEditingId] = useState('');
   const [error, setError] = useState('');
   const [showFormLocal, setShowFormLocal] = useState(showForm);
   const [savingCompletion, setSavingCompletion] = useState({});
   const [listToDelete, setListToDelete] = useState(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchSuggestions, setSearchSuggestions] = useState([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const searchTimerRef = useRef(null);
 
   useEffect(() => { setShowFormLocal(showForm); }, [showForm]);
 
@@ -44,7 +49,8 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
   const resetForm = () => {
     setForm(emptyForm);
     setFormItems([]);
-    setNewItemInput('');
+    setSearchQuery('');
+    setSearchSuggestions([]);
     setEditingId('');
     setError('');
     setShowFormLocal(false);
@@ -66,13 +72,58 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
 
   // ── Item editor helpers ────────────────────────────────────────────────────
 
-  const addNewItem = () => {
-    const line = newItemInput.trim();
+  const handleSearchChange = (value) => {
+    setSearchQuery(value);
+    clearTimeout(searchTimerRef.current);
+    if (value.trim().length < 2) { setSearchSuggestions([]); return; }
+    searchTimerRef.current = setTimeout(async () => {
+      setSearchLoading(true);
+      try {
+        const results = await searchComics(value);
+        setSearchSuggestions(results || []);
+      } catch {
+        setSearchSuggestions([]);
+      } finally {
+        setSearchLoading(false);
+      }
+    }, 300);
+  };
+
+  const pickSuggestion = (comic) => {
+    const rawTitle = String(comic.title || '');
+    const [titlePart, issuePart = ''] = rawTitle.split('#');
+    const resolvedCover = comic.coverUrl || '';
+    const newItem = {
+      comicTitle: titlePart.trim() || rawTitle,
+      issueNumber: issuePart.trim() || String(comic.issueNumber || ''),
+      note: '',
+      completed: false,
+      coverUrl: resolvedCover,
+    };
+    if (!newItem.coverUrl && currentUser?.uid) {
+      getCommunityComicHints(newItem.comicTitle, currentUser.uid)
+        .then((hints) => {
+          if (hints?.suggestedCoverUrl) {
+            setFormItems((prev) => prev.map((it) =>
+              it === newItem ? { ...it, coverUrl: hints.suggestedCoverUrl } : it
+            ));
+          }
+        })
+        .catch(() => {});
+    }
+    setFormItems((prev) => [...prev, newItem]);
+    setSearchQuery('');
+    setSearchSuggestions([]);
+  };
+
+  const addNewItemManual = () => {
+    const line = searchQuery.trim();
     if (!line) return;
     const [comicTitle, issueNumber = ''] = line.split('#');
     if (!comicTitle.trim()) return;
-    setFormItems((prev) => [...prev, { comicTitle: comicTitle.trim(), issueNumber: issueNumber.trim(), note: '', completed: false }]);
-    setNewItemInput('');
+    setFormItems((prev) => [...prev, { comicTitle: comicTitle.trim(), issueNumber: issueNumber.trim(), note: '', completed: false, coverUrl: '' }]);
+    setSearchQuery('');
+    setSearchSuggestions([]);
   };
 
   const removeFormItem = (index) =>
@@ -141,6 +192,7 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
       issueNumber: String(item.issueNumber || '').trim(),
       note: String(item.note || '').trim(),
       completed: Boolean(item.completed),
+      coverUrl: String(item.coverUrl || ''),
     })));
     setShowFormLocal(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -213,6 +265,11 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
               <ul className="rl-item-list">
                 {formItems.map((item, index) => (
                   <li key={index} className="rl-item-row">
+                    {item.coverUrl && (
+                      <div className="rl-item-cover-wrap">
+                        <img src={item.coverUrl} alt="" className="rl-item-cover" loading="lazy" />
+                      </div>
+                    )}
                     <div className="rl-item-order">
                       <button type="button" className="rl-order-btn" onClick={() => moveFormItem(index, -1)} disabled={index === 0} aria-label="Move up">↑</button>
                       <button type="button" className="rl-order-btn" onClick={() => moveFormItem(index, 1)} disabled={index === formItems.length - 1} aria-label="Move down">↓</button>
@@ -234,14 +291,44 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
               </ul>
 
               <div className="rl-add-item-row">
-                <input
-                  className="form-control"
-                  placeholder="Add comic — e.g. Saga #1"
-                  value={newItemInput}
-                  onChange={(e) => setNewItemInput(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addNewItem(); } }}
-                />
-                <button type="button" className="btn btn-ghost btn-sm" onClick={addNewItem}>+ Add</button>
+                <div className="rl-search-field-wrap">
+                  <input
+                    className="form-control"
+                    placeholder="Search comic title — e.g. Saga"
+                    value={searchQuery}
+                    onChange={(e) => handleSearchChange(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (searchSuggestions.length > 0) pickSuggestion(searchSuggestions[0]);
+                        else addNewItemManual();
+                      }
+                      if (e.key === 'Escape') setSearchSuggestions([]);
+                    }}
+                    autoComplete="off"
+                  />
+                  {(searchLoading || searchSuggestions.length > 0) && (
+                    <div className="rl-suggestions">
+                      {searchLoading && (
+                        <div className="rl-suggestion-item rl-suggestion-loading">Searching…</div>
+                      )}
+                      {!searchLoading && searchSuggestions.map((comic) => (
+                        <button
+                          key={comic.id}
+                          type="button"
+                          className="rl-suggestion-item"
+                          onClick={() => pickSuggestion(comic)}
+                        >
+                          {comic.coverUrl && (
+                            <img src={comic.coverUrl} alt="" className="rl-suggestion-thumb" loading="lazy" />
+                          )}
+                          <span>{comic.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button type="button" className="btn btn-ghost btn-sm" onClick={addNewItemManual}>+ Add</button>
               </div>
             </div>
 
@@ -282,6 +369,15 @@ export default function ReadListsPage({ showForm = false, onShowForm }) {
 
             return (
               <article key={list.id} className="card readlist-card">
+                {(list.items || []).some((i) => i.coverUrl) && (
+                  <div className="readlist-cover-strip">
+                    {(list.items || []).filter((i) => i.coverUrl).slice(0, 5).map((item, i) => (
+                      <div key={i} className="readlist-cover-chip">
+                        <img src={item.coverUrl} alt={item.comicTitle} loading="lazy" />
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <div className="readlist-card-top">
                   <div>
                     <h3>{list.name}</h3>

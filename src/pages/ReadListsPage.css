@@ -363,13 +363,128 @@
 .rl-add-item-row {
   display: flex;
   gap: 0.5rem;
-  align-items: center;
+  align-items: flex-start;
 }
 
 .rl-add-item-row .form-control {
-  flex: 1;
   height: 36px;
   font-size: 0.88rem;
+}
+
+/* Search with suggestions */
+.rl-search-field-wrap {
+  flex: 1;
+  position: relative;
+}
+
+.rl-search-field-wrap .form-control {
+  width: 100%;
+}
+
+.rl-suggestions {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: var(--clr-surface);
+  border: 1px solid var(--clr-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-pop);
+  z-index: 50;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.rl-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--clr-border);
+  text-align: left;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--clr-text);
+  transition: background 0.12s;
+}
+
+.rl-suggestion-item:last-child {
+  border-bottom: none;
+}
+
+.rl-suggestion-item:hover {
+  background: rgba(181, 41, 28, 0.05);
+}
+
+.rl-suggestion-loading {
+  color: var(--clr-muted);
+  font-style: italic;
+  cursor: default;
+}
+
+.rl-suggestion-loading:hover {
+  background: none;
+}
+
+.rl-suggestion-thumb {
+  width: 28px;
+  height: 42px;
+  object-fit: contain;
+  border-radius: 2px;
+  background: var(--clr-surface2);
+  flex-shrink: 0;
+}
+
+/* Cover thumbnail in item editor rows */
+.rl-item-cover-wrap {
+  width: 32px;
+  min-width: 32px;
+  aspect-ratio: 2 / 3;
+  border-radius: 2px;
+  overflow: hidden;
+  background: var(--clr-surface2);
+  flex-shrink: 0;
+}
+
+.rl-item-cover {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* Cover strip in card view */
+.readlist-cover-strip {
+  display: flex;
+  gap: 0.35rem;
+  overflow-x: auto;
+  padding-bottom: 0.1rem;
+  scrollbar-width: none;
+}
+
+.readlist-cover-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.readlist-cover-chip {
+  width: 52px;
+  min-width: 52px;
+  aspect-ratio: 2 / 3;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--clr-surface2);
+  border: 1px solid var(--clr-border);
+  flex-shrink: 0;
+}
+
+.readlist-cover-chip img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 @media (max-width: 760px) {
