@@ -3,11 +3,11 @@ import { useAuth } from '../context/useAuth';
 import {
   addLogEntry,
   updateLogEntry,
-  searchComics,
   seedComic,
   getCommunityComicHints,
   getFirestoreErrorMessage,
 } from '../firebase/services';
+import { searchComicsApi } from '../utils/comicSearch';
 import StarRating from './StarRating';
 import './QuickLogModal.css';
 
@@ -77,7 +77,7 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
     const id = setTimeout(async () => {
       if (form.comicTitle.trim().length >= 2) {
         try {
-          const results = await searchComics(form.comicTitle);
+          const results = await searchComicsApi(form.comicTitle);
           setSuggestions(results);
         } catch {
           setSuggestions([]);
