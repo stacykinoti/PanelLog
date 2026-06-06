@@ -70,11 +70,11 @@
   gap:         0.9rem;
   padding:     0.85rem 1rem;
   border-left: 3px solid var(--clr-accent);
-  background:  linear-gradient(145deg, rgba(29, 155, 240, 0.06), rgba(0, 0, 0, 0));
+  background:  rgba(181, 41, 28, 0.03);
   transition:  background var(--transition), border-color var(--transition);
 }
 .similar-card:hover {
-  background:  linear-gradient(145deg, rgba(29, 155, 240, 0.14), rgba(0, 0, 0, 0));
+  background:  rgba(181, 41, 28, 0.07);
   border-color: var(--clr-accent);
 }
 
@@ -82,7 +82,7 @@
   width:         44px;
   height:        44px;
   border-radius: 50%;
-  background:    linear-gradient(135deg, var(--clr-accent), var(--clr-accent2));
+  background:    var(--clr-accent);
   display:       flex;
   align-items:   center;
   justify-content: center;
@@ -91,7 +91,7 @@
   letter-spacing: 1px;
   color:         #fff;
   flex-shrink:   0;
-  border:        2px solid rgba(255, 255, 255, 0.22);
+  border:        2px solid rgba(181, 41, 28, 0.25);
 }
 
 .similar-info {
@@ -252,8 +252,8 @@
 
 /* ── Reddit Trending ── */
 :root {
-  --clr-reddit:          var(--clr-reddit);
-  --clr-tab-active-text: #2a200f;
+  --clr-reddit:          #FF4500;
+  --clr-tab-active-text: #fff;
 }
 
 .reddit-trending {
@@ -309,7 +309,7 @@
 
 .reddit-post:hover {
   border-color: var(--clr-reddit);
-  background: rgba(255, 69, 0, 0.05);
+  background: rgba(255, 69, 0, 0.04);
 }
 
 .reddit-post__score {

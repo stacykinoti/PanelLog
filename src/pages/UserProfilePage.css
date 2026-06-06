@@ -18,16 +18,17 @@
   min-width:     80px;
   height:        80px;
   border-radius: 50%;
-  background:    linear-gradient(135deg, var(--clr-accent), var(--clr-accent2));
+  background:    var(--clr-accent);
   display:       flex;
   align-items:   center;
   justify-content: center;
   font-family:   var(--font-display);
   font-size:     2rem;
-  letter-spacing: 2px;
+  font-style:    italic;
+  letter-spacing: 1px;
   color:         #fff;
   flex-shrink:   0;
-  border:        2px solid rgba(255, 255, 255, 0.22);
+  border:        2px solid rgba(181, 41, 28, 0.3);
 }
 
 .profile-info {
@@ -324,7 +325,7 @@
   width: 40px;
   height: 60px;
   border-radius: 3px;
-  background: linear-gradient(135deg, rgba(29,155,240,0.2), rgba(249,24,128,0.1));
+  background: rgba(181, 41, 28, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -459,13 +460,13 @@
 
 .profile-tab:hover {
   color: var(--clr-text);
-  background-color: rgba(29, 155, 240, 0.08);
+  background-color: var(--clr-surface2);
 }
 
 .profile-tab.active {
   color: var(--clr-accent);
   border-bottom-color: var(--clr-accent);
-  background: rgba(29, 155, 240, 0.08);
+  background: rgba(181, 41, 28, 0.05);
 }
 
 .profile-tab .tab-badge {
@@ -520,7 +521,7 @@
 
 .profile-readlist-item:hover {
   border-color: var(--clr-accent);
-  background-color: rgba(29, 155, 240, 0.05);
+  background-color: rgba(181, 41, 28, 0.04);
 }
 
 .readlist-header {
@@ -568,7 +569,7 @@
 
 .readlist-item-entry {
   padding: 0.35rem 0.5rem;
-  background-color: rgba(29, 155, 240, 0.08);
+  background-color: var(--clr-surface2);
   border-radius: 0.3rem;
   font-size: 0.85rem;
   color: var(--clr-text);
@@ -622,7 +623,7 @@
 
 .profile-journal-item:hover {
   border-color: var(--clr-accent);
-  background-color: rgba(29, 155, 240, 0.05);
+  background-color: rgba(181, 41, 28, 0.04);
 }
 
 .journal-header {
@@ -653,9 +654,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  background-color: rgba(249, 24, 128, 0.1);
+  background-color: rgba(181, 41, 28, 0.05);
   border-radius: 0.3rem;
-  border-left: 3px solid var(--clr-accent2);
+  border-left: 3px solid var(--clr-accent);
 }
 
 .journal-comic-title {

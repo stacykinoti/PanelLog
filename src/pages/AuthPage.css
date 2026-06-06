@@ -54,9 +54,9 @@
 /* ── Left hero panel ─────────────────────────────────────────────────────── */
 .auth-panel {
   background:
-    radial-gradient(circle at 18% 22%, rgba(29, 155, 240, 0.2), transparent 48%),
-    radial-gradient(circle at 82% 18%, rgba(249, 24, 128, 0.15), transparent 42%),
-    linear-gradient(160deg, #0b1118 0%, #121a24 100%);
+    radial-gradient(circle at 18% 22%, rgba(181, 41, 28, 0.12), transparent 48%),
+    radial-gradient(circle at 82% 18%, rgba(155, 107, 20, 0.09), transparent 42%),
+    linear-gradient(160deg, #EDE8DF 0%, #F5F1E8 100%);
   display:    flex;
   flex-direction: column;
   align-items: center;
@@ -96,7 +96,7 @@
 
 .auth-panel-tagline {
   font-size:   1.05rem;
-  color:       #c3ced8;
+  color:       var(--clr-muted);
   text-align:  center;
   position:    relative;
   z-index:     1;
@@ -133,9 +133,7 @@
   align-items:     center;
   justify-content: center;
   padding:         3rem 2rem;
-  background:
-    radial-gradient(circle at 8% 12%, rgba(29, 155, 240, 0.08), transparent 28%),
-    linear-gradient(180deg, rgba(5, 8, 13, 0.45), rgba(5, 8, 13, 0.15));
+  background: var(--clr-bg);
 }
 
 .auth-form-box {

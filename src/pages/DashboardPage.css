@@ -134,7 +134,7 @@
 
 .daily-pill--active {
   border-color: var(--clr-star);
-  background: rgba(247, 216, 137, 0.15);
+  background: rgba(200, 150, 12, 0.12);
 }
 
 .chart-tooltip {

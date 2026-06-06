@@ -3,7 +3,7 @@
   position:        fixed;
   inset:           0;
   z-index:         200;
-  background:      rgba(0,0,0,0.76);
+  background:      rgba(24, 19, 15, 0.45);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   display:         flex;
@@ -92,7 +92,7 @@
 .modal-step--active .modal-step__dot {
   background:   var(--clr-accent);
   border-color: var(--clr-accent);
-  color:        #0d0d0f;
+  color:        #fff;
 }
 
 /* Actions row */
@@ -249,7 +249,7 @@
     z-index: 6;
     padding-top: 0.7rem;
     padding-bottom: 0.2rem;
-    background: linear-gradient(180deg, rgba(15, 20, 25, 0) 0%, rgba(15, 20, 25, 0.95) 36%, rgba(15, 20, 25, 1) 100%);
+    background: linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.97) 36%, rgba(255,255,255,1) 100%);
   }
 
   .modal-actions .btn {

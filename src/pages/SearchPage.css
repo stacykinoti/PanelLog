@@ -88,8 +88,8 @@
   font-size: 0.88rem;
   font-weight: 800;
   letter-spacing: 0.5px;
-  color: #041521;
-  background: linear-gradient(135deg, #32b6ff 0%, #18d4b3 100%);
+  color: #fff;
+  background: var(--clr-accent);
 }
 
 .people-card__info {
@@ -195,7 +195,7 @@
   font-family: var(--font-display);
   font-size:  3.5rem;
   color:      var(--clr-accent);
-  background: linear-gradient(135deg, rgba(29,155,240,0.15), rgba(249,24,128,0.1));
+  background: rgba(181, 41, 28, 0.07);
 }
 
 /* Body */
