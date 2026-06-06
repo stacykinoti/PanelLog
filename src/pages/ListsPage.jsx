@@ -8,11 +8,11 @@ import {
   getFirestoreErrorMessage,
   getPublicReadLists,
   likeReadList,
+  searchComics,
   subscribeToUserReadLists,
   unlikeReadList,
   updateReadList,
 } from '../firebase/services';
-import { searchComicsApi } from '../utils/comicSearch';
 import './ListsPage.css';
 
 const emptyForm = { name: '', description: '', isPublic: false };
@@ -116,7 +116,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
     searchTimerRef.current = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const results = await searchComicsApi(value);
+        const results = await searchComics(value);
         setSearchSuggestions(results || []);
       } catch {
         setSearchSuggestions([]);
