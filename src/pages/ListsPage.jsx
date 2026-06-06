@@ -8,7 +8,6 @@ import {
   getFirestoreErrorMessage,
   getPublicReadLists,
   likeReadList,
-  searchComics,
   subscribeToUserReadLists,
   unlikeReadList,
   updateReadList,
@@ -116,14 +115,24 @@ export default function ListsPage({ showForm = false, onShowForm }) {
     searchTimerRef.current = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const results = await searchComics(value);
-        setSearchSuggestions(results || []);
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(value.trim())}&fields=key,title,cover_i&limit=8`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        const results = (data.docs || [])
+          .filter((d) => d.title)
+          .map((d) => ({
+            id: d.key,
+            title: d.title,
+            coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+          }));
+        setSearchSuggestions(results);
       } catch {
         setSearchSuggestions([]);
       } finally {
         setSearchLoading(false);
       }
-    }, 300);
+    }, 400);
   };
 
   const pickSuggestion = (comic) => {
