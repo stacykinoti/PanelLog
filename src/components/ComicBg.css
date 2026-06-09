@@ -1,19 +1,14 @@
 /* ── Comic Background Variables ── */
 :root {
-  --cbg-a:    rgba(181, 41, 28, 0.055);
-  --cbg-b:    rgba(155, 107, 20, 0.048);
-  --cbg-dot:  rgba(0, 0, 0, 0.058);
-  --cbg-line: rgba(0, 0, 0, 0.024);
+  --cbg-dot:  rgba(0, 0, 0, 0.05);
+  --cbg-line: rgba(0, 0, 0, 0.02);
 }
-
 [data-theme="dark"] {
-  --cbg-a:    rgba(196, 53, 42, 0.065);
-  --cbg-b:    rgba(176, 120, 32, 0.052);
-  --cbg-dot:  rgba(255, 255, 255, 0.038);
-  --cbg-line: rgba(255, 255, 255, 0.018);
+  --cbg-dot:  rgba(255, 255, 255, 0.032);
+  --cbg-line: rgba(255, 255, 255, 0.014);
 }
 
-/* ── Wrapper ── */
+/* ── Fixed overlay ── */
 .comic-bg {
   position:       fixed;
   inset:          0;
@@ -22,7 +17,7 @@
   user-select:    none;
 }
 
-/* ── Layer 1: Halftone dot grid (slow diagonal drift) ── */
+/* ── Halftone Ben-Day dot grid ── */
 .comic-bg::before {
   content: '';
   position: absolute;
@@ -32,7 +27,7 @@
   animation: cbg-dots 16s linear infinite;
 }
 
-/* ── Layer 2: Panel grid lines (slow drift) ── */
+/* ── Comic panel grid lines ── */
 .comic-bg::after {
   content: '';
   position: absolute;
@@ -44,85 +39,158 @@
   animation: cbg-panels 52s linear infinite;
 }
 
-/* ── Floating decorative elements ── */
-.comic-bg__el {
-  position: absolute;
-  display:  block;
+/* ── Action word base ── */
+.comic-bg__word {
+  position:        absolute;
+  font-family:     'Bangers', 'Impact', cursive;
+  letter-spacing:  4px;
+  text-transform:  uppercase;
+  white-space:     nowrap;
+  line-height:     1;
+  -webkit-text-stroke: 3px #000;
+  paint-order:     stroke fill;
+  isolation:       isolate;
+  opacity:         0;
+
+  animation-name:             cbg-word-pop;
+  animation-timing-function:  ease-in-out;
+  animation-iteration-count:  infinite;
+  animation-duration:         var(--w-dur, 20s);
+  animation-delay:            var(--w-delay, 0s);
 }
 
-/* 8-point star burst — top right, slow clockwise spin */
-.comic-bg__el--1 {
-  width:      76px;
-  height:     76px;
-  top:        7%;
-  right:      6%;
-  background: var(--cbg-a);
-  clip-path:  polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-  animation:  cbg-spin 28s linear infinite;
+/* ── Starburst shape behind each word ── */
+.comic-bg__word::before {
+  content:    '';
+  position:   absolute;
+  width:      260%;
+  aspect-ratio: 1;
+  top:        50%;
+  left:       50%;
+  transform:  translate(-50%, -50%);
+  z-index:    -1;
+  background: var(--w-burst, #FFD600);
+  clip-path:  polygon(
+    50%  2%,  54% 16%, 63%  5%, 63% 20%, 74% 10%, 70% 25%,
+    83% 18%,  76% 32%, 91% 28%, 81% 40%, 97% 42%, 84% 50%,
+    97% 58%,  81% 60%, 91% 72%, 76% 68%, 83% 82%, 70% 75%,
+    74% 90%,  63% 80%, 63% 95%, 54% 84%, 50% 98%, 46% 84%,
+    37% 95%,  37% 80%, 26% 90%, 30% 75%, 17% 82%, 24% 68%,
+     9% 72%,  19% 60%,  3% 58%, 16% 50%,  3% 42%, 19% 40%,
+     9% 28%,  24% 32%, 17% 18%, 30% 25%, 26% 10%, 37% 20%,
+    37%  5%,  46% 16%
+  );
+  opacity: 0.7;
 }
 
-/* Circle outline — bottom left, slow float */
-.comic-bg__el--2 {
-  width:         64px;
-  height:        64px;
-  bottom:        16%;
-  left:          4%;
-  border-radius: 50%;
-  border:        2px solid var(--cbg-a);
-  animation:     cbg-float 18s ease-in-out infinite;
+/* ── Individual word placements ── */
+
+/* POW! — top left, big red, yellow burst */
+.comic-bg__word--w1 {
+  top:       7%;
+  left:      3%;
+  font-size: 5.5rem;
+  color:     #FFD600;
+  --w-burst: #E8192C;
+  --w-rot:   -15deg;
+  --w-op:    0.55;
+  --w-delay: 0s;
+  --w-dur:   20s;
 }
 
-/* Speed lines — left edge, slow fade pulse */
-.comic-bg__el--3 {
-  width:         88px;
-  height:        2px;
-  top:           43%;
-  left:          1.5%;
-  background:    var(--cbg-b);
-  border-radius: 2px;
-  transform:     rotate(-7deg);
-  animation:     cbg-pulse 7s ease-in-out infinite;
-  box-shadow:
-    0  9px 0 var(--cbg-b),
-    0 18px 0 var(--cbg-b),
-    0 27px 0 var(--cbg-b);
+/* BAM! — top right, red, yellow burst */
+.comic-bg__word--w2 {
+  top:       4%;
+  right:     5%;
+  font-size: 5rem;
+  color:     #E8192C;
+  --w-burst: #FFD600;
+  --w-rot:   13deg;
+  --w-op:    0.5;
+  --w-delay: 2.5s;
+  --w-dur:   20s;
 }
 
-/* Small star burst — bottom right, slow counter-clockwise */
-.comic-bg__el--4 {
-  width:      50px;
-  height:     50px;
-  bottom:     9%;
-  right:      7%;
-  background: var(--cbg-b);
-  clip-path:  polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-  animation:  cbg-spin-rev 22s linear infinite;
+/* ZAP! — left middle, electric blue, orange burst */
+.comic-bg__word--w3 {
+  top:       42%;
+  left:      0%;
+  font-size: 4.5rem;
+  color:     #00D4FF;
+  --w-burst: #FF6B00;
+  --w-rot:   -10deg;
+  --w-op:    0.5;
+  --w-delay: 5s;
+  --w-dur:   20s;
 }
 
-/* Large circle outline — right edge, slow reversed float */
-.comic-bg__el--5 {
-  width:         106px;
-  height:        106px;
-  top:           50%;
-  right:         1%;
-  border-radius: 50%;
-  border:        1.5px solid var(--cbg-b);
-  animation:     cbg-float 24s ease-in-out infinite reverse;
+/* WHAM! — bottom right, orange, yellow burst */
+.comic-bg__word--w4 {
+  bottom:    16%;
+  right:     2%;
+  font-size: 5rem;
+  color:     #FF6B00;
+  --w-burst: #FFD600;
+  --w-rot:   9deg;
+  --w-op:    0.52;
+  --w-delay: 7.5s;
+  --w-dur:   20s;
 }
 
-/* Tiny star burst — top left, slow spin with delay */
-.comic-bg__el--6 {
-  width:           38px;
-  height:          38px;
-  top:             20%;
-  left:            6%;
-  background:      var(--cbg-a);
-  clip-path:       polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
-  animation:       cbg-spin 20s linear infinite;
-  animation-delay: -5s;
+/* BOOM! — bottom left, large yellow, red burst */
+.comic-bg__word--w5 {
+  bottom:    5%;
+  left:      4%;
+  font-size: 6rem;
+  color:     #FFD600;
+  --w-burst: #E8192C;
+  --w-rot:   -13deg;
+  --w-op:    0.55;
+  --w-delay: 10s;
+  --w-dur:   20s;
+}
+
+/* KA-POW! — upper right edge, red, yellow burst */
+.comic-bg__word--w6 {
+  top:       22%;
+  right:     0%;
+  font-size: 4rem;
+  color:     #E8192C;
+  --w-burst: #FFD600;
+  --w-rot:   16deg;
+  --w-op:    0.5;
+  --w-delay: 12.5s;
+  --w-dur:   20s;
+}
+
+/* CRASH! — left lower, green, yellow burst */
+.comic-bg__word--w7 {
+  bottom:    38%;
+  left:      1%;
+  font-size: 4.5rem;
+  color:     #00C853;
+  --w-burst: #FFD600;
+  --w-rot:   -8deg;
+  --w-op:    0.48;
+  --w-delay: 15s;
+  --w-dur:   20s;
+}
+
+/* WOW! — right lower, hot pink, yellow burst */
+.comic-bg__word--w8 {
+  top:       68%;
+  right:     3%;
+  font-size: 5rem;
+  color:     #FF1FA3;
+  --w-burst: #FFD600;
+  --w-rot:   11deg;
+  --w-op:    0.5;
+  --w-delay: 17.5s;
+  --w-dur:   20s;
 }
 
 /* ── Keyframes ── */
+
 @keyframes cbg-dots {
   from { transform: translate(0, 0); }
   to   { transform: translate(28px, 28px); }
@@ -133,29 +201,29 @@
   to   { background-position: -280px -200px; }
 }
 
-@keyframes cbg-spin {
-  to { transform: rotate(360deg); }
+/* Pop in → bounce settle → hold → fade out */
+@keyframes cbg-word-pop {
+  0%   { opacity: 0;            transform: scale(0.2)  rotate(var(--w-rot)); }
+  6%   { opacity: var(--w-op);  transform: scale(1.35) rotate(var(--w-rot)); }
+  10%  { opacity: var(--w-op);  transform: scale(0.9)  rotate(var(--w-rot)); }
+  14%  { opacity: var(--w-op);  transform: scale(1.08) rotate(var(--w-rot)); }
+  18%  { opacity: var(--w-op);  transform: scale(1.0)  rotate(var(--w-rot)); }
+  68%  { opacity: var(--w-op);  transform: scale(1.0)  rotate(var(--w-rot)); }
+  80%  { opacity: 0;            transform: scale(0.75) rotate(var(--w-rot)); }
+  100% { opacity: 0;            transform: scale(0.75) rotate(var(--w-rot)); }
 }
 
-@keyframes cbg-spin-rev {
-  to { transform: rotate(-360deg); }
+/* ── Mobile: fewer, smaller words ── */
+@media (max-width: 680px) {
+  .comic-bg__word        { font-size: 3rem !important; }
+  .comic-bg__word--w3,
+  .comic-bg__word--w6,
+  .comic-bg__word--w7    { display: none; }
 }
 
-@keyframes cbg-float {
-  0%, 100% { transform: translateY(0px); }
-  50%       { transform: translateY(-14px); }
-}
-
-@keyframes cbg-pulse {
-  0%, 100% { opacity: 1; }
-  50%       { opacity: 0.2; }
-}
-
-/* ── Respect prefers-reduced-motion ── */
+/* ── Respect reduced motion ── */
 @media (prefers-reduced-motion: reduce) {
   .comic-bg::before,
   .comic-bg::after,
-  .comic-bg__el {
-    animation: none;
-  }
+  .comic-bg__word { animation: none; opacity: 0; }
 }
