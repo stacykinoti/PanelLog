@@ -23,6 +23,8 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { backfillUserLogsToActivityFeed } from './firebase/services';
 import { useTheme } from './context/useTheme';
 import ComicDetailPage from './pages/ComicDetailPage';
+import ComicBg from './components/ComicBg';
+import './components/ComicBg.css';
 
 function RootRedirect() {
   const { currentUser } = useAuth();
@@ -87,6 +89,8 @@ export default function App() {
   }, [currentUser?.uid]);
 
   return (
+    <>
+    <ComicBg />
     <BrowserRouter future={{ v7_relativeSplatPath: true }}>
       <Navbar onQuickLog={() => openQuickLog()} onShareThoughts={openJournalEditor} onCreateReadList={openReadListForm} theme={theme} onToggleTheme={toggleTheme} />
 
@@ -176,5 +180,6 @@ export default function App() {
         onSuccess={closeQuickLog}
       />
     </BrowserRouter>
+    </>
   );
 }

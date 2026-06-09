@@ -1,0 +1,161 @@
+/* ── Comic Background Variables ── */
+:root {
+  --cbg-a:    rgba(181, 41, 28, 0.055);
+  --cbg-b:    rgba(155, 107, 20, 0.048);
+  --cbg-dot:  rgba(0, 0, 0, 0.058);
+  --cbg-line: rgba(0, 0, 0, 0.024);
+}
+
+[data-theme="dark"] {
+  --cbg-a:    rgba(196, 53, 42, 0.065);
+  --cbg-b:    rgba(176, 120, 32, 0.052);
+  --cbg-dot:  rgba(255, 255, 255, 0.038);
+  --cbg-line: rgba(255, 255, 255, 0.018);
+}
+
+/* ── Wrapper ── */
+.comic-bg {
+  position:       fixed;
+  inset:          0;
+  pointer-events: none;
+  overflow:       hidden;
+  user-select:    none;
+}
+
+/* ── Layer 1: Halftone dot grid (slow diagonal drift) ── */
+.comic-bg::before {
+  content: '';
+  position: absolute;
+  inset: -6%;
+  background-image: radial-gradient(circle, var(--cbg-dot) 1.5px, transparent 1.5px);
+  background-size: 28px 28px;
+  animation: cbg-dots 16s linear infinite;
+}
+
+/* ── Layer 2: Panel grid lines (slow drift) ── */
+.comic-bg::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right,  var(--cbg-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cbg-line) 1px, transparent 1px);
+  background-size: 280px 200px;
+  animation: cbg-panels 52s linear infinite;
+}
+
+/* ── Floating decorative elements ── */
+.comic-bg__el {
+  position: absolute;
+  display:  block;
+}
+
+/* 8-point star burst — top right, slow clockwise spin */
+.comic-bg__el--1 {
+  width:      76px;
+  height:     76px;
+  top:        7%;
+  right:      6%;
+  background: var(--cbg-a);
+  clip-path:  polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  animation:  cbg-spin 28s linear infinite;
+}
+
+/* Circle outline — bottom left, slow float */
+.comic-bg__el--2 {
+  width:         64px;
+  height:        64px;
+  bottom:        16%;
+  left:          4%;
+  border-radius: 50%;
+  border:        2px solid var(--cbg-a);
+  animation:     cbg-float 18s ease-in-out infinite;
+}
+
+/* Speed lines — left edge, slow fade pulse */
+.comic-bg__el--3 {
+  width:         88px;
+  height:        2px;
+  top:           43%;
+  left:          1.5%;
+  background:    var(--cbg-b);
+  border-radius: 2px;
+  transform:     rotate(-7deg);
+  animation:     cbg-pulse 7s ease-in-out infinite;
+  box-shadow:
+    0  9px 0 var(--cbg-b),
+    0 18px 0 var(--cbg-b),
+    0 27px 0 var(--cbg-b);
+}
+
+/* Small star burst — bottom right, slow counter-clockwise */
+.comic-bg__el--4 {
+  width:      50px;
+  height:     50px;
+  bottom:     9%;
+  right:      7%;
+  background: var(--cbg-b);
+  clip-path:  polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  animation:  cbg-spin-rev 22s linear infinite;
+}
+
+/* Large circle outline — right edge, slow reversed float */
+.comic-bg__el--5 {
+  width:         106px;
+  height:        106px;
+  top:           50%;
+  right:         1%;
+  border-radius: 50%;
+  border:        1.5px solid var(--cbg-b);
+  animation:     cbg-float 24s ease-in-out infinite reverse;
+}
+
+/* Tiny star burst — top left, slow spin with delay */
+.comic-bg__el--6 {
+  width:           38px;
+  height:          38px;
+  top:             20%;
+  left:            6%;
+  background:      var(--cbg-a);
+  clip-path:       polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+  animation:       cbg-spin 20s linear infinite;
+  animation-delay: -5s;
+}
+
+/* ── Keyframes ── */
+@keyframes cbg-dots {
+  from { transform: translate(0, 0); }
+  to   { transform: translate(28px, 28px); }
+}
+
+@keyframes cbg-panels {
+  from { background-position: 0 0; }
+  to   { background-position: -280px -200px; }
+}
+
+@keyframes cbg-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cbg-spin-rev {
+  to { transform: rotate(-360deg); }
+}
+
+@keyframes cbg-float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-14px); }
+}
+
+@keyframes cbg-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.2; }
+}
+
+/* ── Respect prefers-reduced-motion ── */
+@media (prefers-reduced-motion: reduce) {
+  .comic-bg::before,
+  .comic-bg::after,
+  .comic-bg__el {
+    animation: none;
+  }
+}
