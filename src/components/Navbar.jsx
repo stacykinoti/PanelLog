@@ -24,9 +24,9 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList, 
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef(null);
 
-  const isJournalsPage = location.pathname === '/journals';
+  const isJournalsPage  = location.pathname === '/journals';
   const isReadListsPage = location.pathname === '/lists';
-  const isQuickLogPage = ['/dashboard', '/diary', '/discover', '/search'].some(
+  const isQuickLogPage  = ['/dashboard', '/diary', '/discover', '/search'].some(
     (path) => location.pathname === path
   );
 
@@ -122,6 +122,11 @@ export default function Navbar({ onQuickLog, onShareThoughts, onCreateReadList, 
             <li>
               <NavLink to="/journals" onClick={() => setMenuOpen(false)}>
                 Journals
+              </NavLink>
+            </li>
+            <li>
+              <NavLink to="/stats" onClick={() => setMenuOpen(false)}>
+                Stats
               </NavLink>
             </li>
             <li className="navbar-mobile-only navbar-mobile-user">
