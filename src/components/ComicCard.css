@@ -8,6 +8,8 @@
   flex-direction: column;
   transition:     transform var(--transition), box-shadow var(--transition), border-color var(--transition);
   box-shadow:     var(--shadow-card);
+  position:       relative;
+  z-index:        1;
 }
 .comic-card:hover {
   transform:    translateY(-3px);

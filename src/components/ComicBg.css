@@ -8,10 +8,11 @@
   --cbg-line: rgba(255, 255, 255, 0.014);
 }
 
-/* ── Fixed overlay ── */
+/* ── Fixed overlay — sits at z-index 0, clearly behind all page content ── */
 .comic-bg {
   position:       fixed;
   inset:          0;
+  z-index:        0;
   pointer-events: none;
   overflow:       hidden;
   user-select:    none;
