@@ -225,7 +225,7 @@ export default function SearchPage({ onQuickLog }) {
                       <button
                         className={`btn btn-sm ${alreadyLogged ? 'btn-ghost' : 'btn-primary'} src__btn`}
                         disabled={alreadyLogged}
-                        onClick={() => onQuickLog({ comicTitle: item.title, coverUrl: item.coverUrl || '' })}
+                        onClick={() => onQuickLog({ comicTitle: item.title, coverUrl: item.coverUrl || '', publishYear: item.year || '' })}
                       >
                         {alreadyLogged ? '✓ Logged' : '+ Log This'}
                       </button>

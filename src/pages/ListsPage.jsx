@@ -19,7 +19,7 @@ import {
 import './ListsPage.css';
 
 const emptyForm = { name: '', description: '', isPublic: false };
-const blankItem = () => ({ comicTitle: '', issueNumber: '', note: '', completed: false, coverUrl: '' });
+const blankItem = () => ({ comicTitle: '', issueNumber: '', note: '', completed: false, coverUrl: '', publishYear: '' });
 const PAGE_SIZE = 12;
 
 function getInitials(name) {
@@ -114,7 +114,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
     pullSearchTimer.current = setTimeout(async () => {
       setPullSearchLoading(true);
       try {
-        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(pullSearch.trim())}&fields=key,title,cover_i&limit=8`;
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(pullSearch.trim())}&fields=key,title,cover_i,first_publish_year&limit=8`;
         const res = await fetch(url);
         const data = await res.json();
         setPullSuggestions(
@@ -122,6 +122,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
             id: d.key,
             title: d.title,
             coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+            publishYear: String(d.first_publish_year || ''),
           }))
         );
       } catch {
@@ -141,6 +142,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
         coverUrl: comic.coverUrl || '',
         issueNumber: '',
         note: '',
+        publishYear: comic.publishYear || '',
       });
     } catch { /* silent */ }
     finally {
@@ -189,7 +191,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
     searchTimerRef.current = setTimeout(async () => {
       setSearchLoading(true);
       try {
-        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(value.trim())}&fields=key,title,cover_i&limit=8`;
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(value.trim())}&fields=key,title,cover_i,first_publish_year&limit=8`;
         const res = await fetch(url);
         if (!res.ok) throw new Error();
         const data = await res.json();
@@ -199,6 +201,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
             id: d.key,
             title: d.title,
             coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+            publishYear: String(d.first_publish_year || ''),
           }));
         setSearchSuggestions(results);
       } catch {
@@ -218,6 +221,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
       note: '',
       completed: false,
       coverUrl: comic.coverUrl || '',
+      publishYear: comic.publishYear || '',
     };
     if (!newItem.coverUrl && currentUser?.uid) {
       getCommunityComicHints(newItem.comicTitle, currentUser.uid)
@@ -616,6 +620,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
                                 />
                                 <span style={isCompleted ? { textDecoration: 'line-through', opacity: 0.55 } : {}}>
                                   {item.comicTitle}{item.issueNumber ? ` #${item.issueNumber}` : ''}
+                                  {item.publishYear && <span className="readlist-item-year"> · {item.publishYear}</span>}
                                 </span>
                               </div>
                               {item.note && <p className="readlist-item-note">{item.note}</p>}
@@ -858,6 +863,7 @@ export default function ListsPage({ showForm = false, onShowForm }) {
                       {item.comicTitle}
                       {item.issueNumber && <span className="pull-item__issue"> #{item.issueNumber}</span>}
                     </p>
+                    {item.publishYear && <p className="pull-item__year">{item.publishYear}</p>}
                     {item.note && <p className="pull-item__note">{item.note}</p>}
                   </div>
                   <div className="pull-item__actions">

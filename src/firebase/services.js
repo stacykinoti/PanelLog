@@ -343,6 +343,8 @@ const normalizeLogEntry = (entry) => {
     synopsis: String(entry?.synopsis || '').trim().slice(0, 500),
     reflection: String(entry?.reflection || '').trim().slice(0, 800),
     coverUrl: String(entry?.coverUrl || '').trim(),
+    publishYear: String(entry?.publishYear || '').trim(),
+    genre: String(entry?.genre || '').trim(),
   };
 };
 
@@ -1900,7 +1902,7 @@ export const getCommunityComicHints = async (comicTitle, currentUid = null) => {
 /**
  * Seed a comic into the shared catalogue.
  */
-export const seedComic = async (title, publisher = '', coverUrl = '') => {
+export const seedComic = async (title, publisher = '', coverUrl = '', publishYear = '') => {
   const normalizedTitle = (title || '').trim();
   if (!normalizedTitle) return null;
 
@@ -1912,14 +1914,17 @@ export const seedComic = async (title, publisher = '', coverUrl = '') => {
 
   ensureFirebaseWriteReady('seedComic');
 
+  const payload = {
+    title: normalizedTitle,
+    titleLower: normalizedTitle.toLowerCase(),
+    publisher,
+    coverUrl,
+    createdAt: serverTimestamp(),
+  };
+  if (publishYear) payload.publishYear = String(publishYear);
+
   await runFirestoreWrite(
-    () => setDoc(doc(db, 'comics', normalizedKey), {
-      title: normalizedTitle,
-      titleLower: normalizedTitle.toLowerCase(),
-      publisher,
-      coverUrl,
-      createdAt: serverTimestamp(),
-    }, { merge: true }),
+    () => setDoc(doc(db, 'comics', normalizedKey), payload, { merge: true }),
     'seedComic',
     1
   );

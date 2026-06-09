@@ -262,6 +262,13 @@
   line-height: 1.3;
 }
 
+.fav-slot__year {
+  font-size: 0.6rem;
+  color: rgba(255,255,255,0.7);
+  margin: 0.1rem 0 0;
+  font-weight: 500;
+}
+
 /* Remove "×" button */
 .fav-slot__remove {
   position: absolute;

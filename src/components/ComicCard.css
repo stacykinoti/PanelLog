@@ -121,6 +121,12 @@
   color:     var(--clr-muted);
 }
 
+.comic-card__year {
+  font-size: 0.7rem;
+  color: var(--clr-muted);
+  font-weight: 600;
+}
+
 .comic-card__synopsis {
   font-size:          0.8rem;
   color:              var(--clr-muted);

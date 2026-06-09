@@ -154,7 +154,7 @@ export default function UserProfilePage() {
   };
 
   const pickComic = async (item) => {
-    const newFavs = [...favoriteComics, { comicTitle: item.title, coverUrl: item.coverUrl || '' }].slice(0, 4);
+    const newFavs = [...favoriteComics, { comicTitle: item.title, coverUrl: item.coverUrl || '', publishYear: item.publishYear || '' }].slice(0, 4);
     setFavoriteComics(newFavs);
     closePicker();
     setSavingFavorites(true);
@@ -223,7 +223,7 @@ export default function UserProfilePage() {
       const ctrl = new AbortController();
       pickerControllerRef.current = ctrl;
       setPickerLoading(true);
-      const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i&limit=10`;
+      const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,author_name,cover_i,first_publish_year&limit=10`;
       fetch(url, { signal: ctrl.signal })
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((json) => {
@@ -234,6 +234,7 @@ export default function UserProfilePage() {
               title: d.title,
               author: d.author_name?.[0] || '',
               coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+              publishYear: String(d.first_publish_year || ''),
             }))
           );
           setPickerLoading(false);
@@ -484,6 +485,7 @@ export default function UserProfilePage() {
                     }
                     <div className="fav-slot__overlay">
                       <p className="fav-slot__title">{item.comicTitle}</p>
+                      {item.publishYear && <p className="fav-slot__year">{item.publishYear}</p>}
                     </div>
                     {isOwnProfile && (
                       <button type="button" className="fav-slot__remove" onClick={() => removeFavorite(i)} aria-label={`Remove ${item.comicTitle}`}>✕</button>

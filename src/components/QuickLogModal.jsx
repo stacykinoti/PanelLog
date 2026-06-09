@@ -14,13 +14,14 @@ import './QuickLogModal.css';
 const GENRE_OPTIONS = ['', 'Superhero', 'Manga', 'Horror', 'Sci-Fi', 'Fantasy', 'Crime', 'Romance', 'Indie', 'Other'];
 
 const INITIAL = {
-  comicTitle:  '',
-  issueNumber: '',
-  rating:      0,
-  synopsis:    '',
-  reflection:  '',
-  coverUrl:    '',
-  genre:       '',
+  comicTitle:   '',
+  issueNumber:  '',
+  rating:       0,
+  synopsis:     '',
+  reflection:   '',
+  coverUrl:     '',
+  genre:        '',
+  publishYear:  '',
 };
 
 const SAVE_TIMEOUT_MS = 14000;
@@ -72,13 +73,33 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
     return () => document.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  // Live title search (debounced)
+  // Live title search (debounced) — merge Firestore catalog + Open Library for year data
   useEffect(() => {
     const id = setTimeout(async () => {
-      if (form.comicTitle.trim().length >= 2) {
+      const q = form.comicTitle.trim();
+      if (q.length >= 2) {
         try {
-          const results = await searchComics(form.comicTitle);
-          setSuggestions(results);
+          const [firestoreResults, olJson] = await Promise.all([
+            searchComics(q),
+            fetch(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&fields=key,title,cover_i,first_publish_year&limit=6`)
+              .then((r) => (r.ok ? r.json() : { docs: [] }))
+              .catch(() => ({ docs: [] })),
+          ]);
+
+          const olResults = (olJson.docs || []).filter((d) => d.title).map((d) => ({
+            id: d.key,
+            title: d.title,
+            coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+            publishYear: String(d.first_publish_year || ''),
+          }));
+
+          const seen = new Set(firestoreResults.map((r) => r.title.toLowerCase()));
+          const merged = [
+            ...firestoreResults,
+            ...olResults.filter((r) => !seen.has(r.title.toLowerCase())),
+          ].slice(0, 8);
+
+          setSuggestions(merged);
         } catch {
           setSuggestions([]);
         }
@@ -97,8 +118,9 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
   const pickSuggestion = (comic) => {
     setForm((prev) => ({
       ...prev,
-      comicTitle: comic.title,
-      coverUrl:   comic.coverUrl || '',
+      comicTitle:  comic.title,
+      coverUrl:    comic.coverUrl || '',
+      publishYear: comic.publishYear || prev.publishYear || '',
     }));
     setSuggestions([]);
 
@@ -142,6 +164,7 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
             reflection:  form.reflection.trim(),
             coverUrl:    form.coverUrl.trim(),
             genre:       form.genre,
+            publishYear: form.publishYear,
           }),
           SAVE_TIMEOUT_MS,
           'Saving this log'
@@ -157,13 +180,14 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
             reflection:  form.reflection.trim(),
             coverUrl:    form.coverUrl.trim(),
             genre:       form.genre,
+            publishYear: form.publishYear,
           }),
           SAVE_TIMEOUT_MS,
           'Saving this log'
         );
 
         // Seed comic into shared catalogue in background (non-blocking).
-        seedComic(form.comicTitle, '', form.coverUrl).catch(() => {});
+        seedComic(form.comicTitle, '', form.coverUrl, form.publishYear).catch(() => {});
       }
 
       setDone(true);
@@ -243,8 +267,10 @@ export default function QuickLogModal({ isOpen, onClose, onSuccess, initialDraft
                         {suggestions.map((s) => (
                           <li key={s.id} onClick={() => pickSuggestion(s)}>
                             {s.title}
-                            {s.publisher && (
-                              <span className="ql-suggestions__pub">{s.publisher}</span>
+                            {(s.publishYear || s.publisher) && (
+                              <span className="ql-suggestions__pub">
+                                {[s.publishYear, s.publisher].filter(Boolean).join(' · ')}
+                              </span>
                             )}
                           </li>
                         ))}

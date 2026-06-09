@@ -10,7 +10,7 @@ function formatDate(ts) {
 }
 
 export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) {
-  const { comicTitle, issueNumber, rating, synopsis, reflection, createdAt, coverUrl, genre } = entry;
+  const { comicTitle, issueNumber, rating, synopsis, reflection, createdAt, coverUrl, genre, publishYear } = entry;
   const isRow         = variant === 'row';
   const isInteractive = typeof onOpen === 'function';
   const [expanded, setExpanded] = useState(false);
@@ -59,6 +59,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
               {issueNumber && (
                 <span className="comic-card__issue-badge">#{issueNumber}</span>
               )}
+              {publishYear && <span className="comic-card__year">{publishYear}</span>}
             </div>
             <div className="comic-card__meta">
               <span className="comic-card__date">{formatDate(createdAt)}</span>
@@ -147,6 +148,7 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
       <div className="comic-card__body">
         <div className="comic-card__meta">
           <span className="comic-card__date">{formatDate(createdAt)}</span>
+          {publishYear && <span className="comic-card__year">{publishYear}</span>}
           {rating > 0 && <StarRating value={rating} readOnly size="sm" />}
         </div>
 

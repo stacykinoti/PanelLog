@@ -313,6 +313,12 @@
   line-height: 1.4;
 }
 
+.readlist-item-year {
+  font-size: 0.75rem;
+  color: var(--clr-muted);
+  font-weight: 600;
+}
+
 
 /* ── Per-item editor ── */
 .rl-item-editor {
@@ -818,6 +824,13 @@
 .pull-item__issue {
   font-weight: 400;
   color: var(--clr-muted);
+}
+
+.pull-item__year {
+  margin: 0.1rem 0 0;
+  font-size: 0.75rem;
+  color: var(--clr-muted);
+  font-weight: 600;
 }
 
 .pull-item__note {
