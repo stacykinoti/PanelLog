@@ -579,128 +579,107 @@ export default function UserProfilePage() {
 
         {/* Journals Tab */}
         {activeTab === 'journals' && (
-          <section className="card profile-public-block">
-            <h3 style={{ marginBottom: '1rem' }}>
-              {isOwnProfile ? 'My Journals' : 'Public Journals'}
-            </h3>
+          <section className="profile-journals-list">
             {journalError && <div className="alert alert-error" style={{ marginBottom: '1rem' }}>{journalError}</div>}
             {(isOwnProfile ? allUserJournals : publicJournals).length === 0 ? (
-              <p className="profile-public-empty">
+              <div className="card"><p className="profile-public-empty">
                 {isOwnProfile ? 'No journals yet. Share your thoughts!' : 'No public journals yet.'}
-              </p>
+              </p></div>
             ) : (
-              <div style={{ display: 'grid', gap: '1rem' }}>
-                {(isOwnProfile ? allUserJournals : publicJournals).map((entry) => (
-                  <div key={entry.id} className="card" style={{ padding: '1rem', marginBottom: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'start', justifyContent: 'space-between', marginBottom: '0.75rem', paddingBottom: '0.75rem', borderBottom: '1px solid rgba(37, 51, 65, 0.6)' }}>
-                      <div style={{ flex: 1 }}>
-                        <h4 style={{ margin: '0 0 0.35rem', fontSize: '1rem', fontWeight: 700 }}>{entry.title}</h4>
-                        <p style={{ margin: '0 0 0.25rem', color: '#b7c4cf', fontSize: '0.82rem' }}>
-                          About {entry.comicTitle}{entry.issueNumber ? ` #${entry.issueNumber}` : ''}
-                        </p>
-                        <p style={{ margin: 0, color: '#8b98a5', fontSize: '0.78rem' }}>
-                          {formatDateDetailed(entry.createdAt)}
-                          {isOwnProfile && (
-                            <>
-                              <span style={{ margin: '0 0.4rem' }}>•</span>
-                              <span>{entry.isPublic ? 'Public' : 'Private'}</span>
-                            </>
-                          )}
-                        </p>
+              (isOwnProfile ? allUserJournals : publicJournals).map((entry) => (
+                <article key={entry.id} className={`card journal-card ${expandedJournals[entry.id] ? 'journal-card--expanded' : ''}`}>
+                  <header className="journal-author-row">
+                    <div className="journal-author-avatar" aria-hidden="true">
+                      {displayName.slice(0, 2).toUpperCase()}
+                    </div>
+                    <div className="journal-author-block">
+                      <p className="journal-author-name">{displayName}</p>
+                      <p className="journal-author-context">
+                        Posted about {entry.comicTitle}{entry.issueNumber ? ` #${entry.issueNumber}` : ''}
+                      </p>
+                      <p className="journal-author-meta-line">
+                        <span>{formatDateDetailed(entry.createdAt)}</span>
+                        {isOwnProfile && (
+                          <>
+                            <span className="journal-meta-dot" aria-hidden="true">•</span>
+                            <span>{entry.isPublic ? 'Public' : 'Private'}</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    {isOwnProfile && (
+                      <div className="journal-card-actions">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-ghost"
+                          onClick={() => setEditingJournal(entry.id === editingJournal ? null : entry.id)}
+                        >
+                          {editingJournal === entry.id ? '×' : 'Edit'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-danger"
+                          onClick={() => handleDeleteJournal(entry.id)}
+                        >
+                          Delete
+                        </button>
                       </div>
-                      {isOwnProfile && (
-                        <div style={{ display: 'flex', gap: '0.5rem', marginLeft: '1rem' }}>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-ghost"
-                            onClick={() => setEditingJournal(entry.id === editingJournal ? null : entry.id)}
-                          >
-                            {editingJournal === entry.id ? '×' : 'Edit'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-danger"
-                            onClick={() => handleDeleteJournal(entry.id)}
-                          >
-                            Delete
-                          </button>
+                    )}
+                  </header>
+
+                  {editingJournal === entry.id ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const formData = new FormData(e.currentTarget);
+                        handleUpdateJournal(entry.id, {
+                          title: formData.get('title'),
+                          body: formData.get('body'),
+                          isPublic: formData.get('isPublic') === 'on',
+                        });
+                      }}
+                      style={{ display: 'grid', gap: '0.75rem', marginTop: '0.75rem' }}
+                    >
+                      <input type="text" name="title" className="form-control" defaultValue={entry.title} placeholder="Journal title" required />
+                      <textarea name="body" className="form-control" defaultValue={entry.body} placeholder="Journal content" required style={{ minHeight: '150px' }} />
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: 'var(--clr-muted)' }}>
+                        <input type="checkbox" name="isPublic" defaultChecked={entry.isPublic} />
+                        Make public
+                      </label>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button type="submit" className="btn btn-sm btn-primary">Save</button>
+                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditingJournal(null)}>Cancel</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <div className="journal-content-row">
+                      {entry.coverUrl && (
+                        <div className="journal-thumb">
+                          <img src={entry.coverUrl} alt={entry.comicTitle || entry.title} loading="lazy" />
                         </div>
                       )}
-                    </div>
-
-                    {entry.coverUrl && (
-                      <div style={{ marginBottom: '0.75rem', borderRadius: '8px', overflow: 'hidden', maxHeight: '320px', backgroundColor: '#0b1117' }}>
-                        <img
-                          src={entry.coverUrl}
-                          alt={entry.comicTitle || entry.title}
-                          style={{ width: '100%', height: 'auto', maxHeight: '320px', objectFit: 'contain' }}
-                        />
-                      </div>
-                    )}
-
-                    {editingJournal === entry.id ? (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          const formData = new FormData(e.currentTarget);
-                          handleUpdateJournal(entry.id, {
-                            title: formData.get('title'),
-                            body: formData.get('body'),
-                            isPublic: formData.get('isPublic') === 'on',
-                          });
-                        }}
-                        style={{ display: 'grid', gap: '0.75rem' }}
-                      >
-                        <input
-                          type="text"
-                          name="title"
-                          className="form-control"
-                          defaultValue={entry.title}
-                          placeholder="Journal title"
-                          required
-                        />
-                        <textarea
-                          name="body"
-                          className="form-control"
-                          defaultValue={entry.body}
-                          placeholder="Journal content"
-                          required
-                          style={{ minHeight: '150px' }}
-                        />
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.9rem', color: '#8b98a5' }}>
-                          <input type="checkbox" name="isPublic" defaultChecked={entry.isPublic} />
-                          Make public
-                        </label>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button type="submit" className="btn btn-sm btn-primary">Save</button>
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-ghost"
-                            onClick={() => setEditingJournal(null)}
-                          >
-                            Cancel
-                          </button>
+                      <div className="journal-content-body">
+                        <div className="journal-card-head">
+                          <h3>{entry.title}</h3>
                         </div>
-                      </form>
-                    ) : (
-                      renderJournalPreview(entry)
-                    )}
-                  </div>
-                ))}
-              </div>
+                        {renderJournalPreview(entry)}
+                      </div>
+                    </div>
+                  )}
+                </article>
+              ))
             )}
           </section>
         )}
 
         {activeTab === 'logs' && (
-          <section className="card profile-public-block">
-            <h3 style={{ marginBottom: '1rem' }}>Reading History</h3>
+          <section className="profile-logs-list">
             {logs.length === 0 ? (
-              <p className="profile-public-empty">No public logs yet.</p>
+              <div className="card"><p className="profile-public-empty">No public logs yet.</p></div>
             ) : (
-              <div className="grid-auto">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
                 {logs.map((entry) => (
-                  <ComicCard key={entry.id} entry={entry} onOpen={setSelectedPost} />
+                  <ComicCard key={entry.id} entry={entry} variant="row" onOpen={setSelectedPost} />
                 ))}
               </div>
             )}
