@@ -11,6 +11,10 @@ import {
   subscribeToUserReadLists,
   unlikeReadList,
   updateReadList,
+  subscribeToPullList,
+  addToPullList,
+  removeFromPullList,
+  togglePullListItem,
 } from '../firebase/services';
 import './ListsPage.css';
 
@@ -61,6 +65,15 @@ export default function ListsPage({ showForm = false, onShowForm }) {
   const [liking, setLiking] = useState({});
   const communityFetchedRef = useRef(false);
 
+  // ── Pull List state ──────────────────────────────────────────────────────────
+  const [pullItems, setPullItems] = useState([]);
+  const [pullSearch, setPullSearch] = useState('');
+  const [pullSuggestions, setPullSuggestions] = useState([]);
+  const [pullSearchLoading, setPullSearchLoading] = useState(false);
+  const [pullAdding, setPullAdding] = useState(false);
+  const [togglingPull, setTogglingPull] = useState({});
+  const pullSearchTimer = useRef(null);
+
   // ── Sync showForm prop ───────────────────────────────────────────────────────
   useEffect(() => {
     if (showForm) {
@@ -87,6 +100,67 @@ export default function ListsPage({ showForm = false, onShowForm }) {
       .catch(() => setCommunityError('Could not load public lists right now.'))
       .finally(() => setCommunityLoading(false));
   }, [activeTab]);
+
+  // ── Subscribe to pull list ───────────────────────────────────────────────────
+  useEffect(() => {
+    if (!currentUser?.uid) return () => {};
+    return subscribeToPullList(currentUser.uid, setPullItems);
+  }, [currentUser?.uid]);
+
+  // ── Pull list search ─────────────────────────────────────────────────────────
+  useEffect(() => {
+    clearTimeout(pullSearchTimer.current);
+    if (pullSearch.trim().length < 2) { setPullSuggestions([]); return; }
+    pullSearchTimer.current = setTimeout(async () => {
+      setPullSearchLoading(true);
+      try {
+        const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(pullSearch.trim())}&fields=key,title,cover_i&limit=8`;
+        const res = await fetch(url);
+        const data = await res.json();
+        setPullSuggestions(
+          (data.docs || []).filter((d) => d.title).map((d) => ({
+            id: d.key,
+            title: d.title,
+            coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : '',
+          }))
+        );
+      } catch {
+        setPullSuggestions([]);
+      } finally {
+        setPullSearchLoading(false);
+      }
+    }, 400);
+  }, [pullSearch]);
+
+  const addPullItem = async (comic) => {
+    if (!currentUser?.uid || pullAdding) return;
+    setPullAdding(true);
+    try {
+      await addToPullList(currentUser.uid, {
+        comicTitle: comic.title,
+        coverUrl: comic.coverUrl || '',
+        issueNumber: '',
+        note: '',
+      });
+    } catch { /* silent */ }
+    finally {
+      setPullAdding(false);
+      setPullSearch('');
+      setPullSuggestions([]);
+    }
+  };
+
+  const removePullItem = async (itemId) => {
+    if (!currentUser?.uid) return;
+    try { await removeFromPullList(currentUser.uid, itemId); } catch { /* silent */ }
+  };
+
+  const togglePullItem = async (item) => {
+    const key = item.id;
+    setTogglingPull((p) => ({ ...p, [key]: true }));
+    try { await togglePullListItem(currentUser.uid, item.id, !item.completed); } catch { /* silent */ }
+    finally { setTogglingPull((p) => ({ ...p, [key]: false })); }
+  };
 
   // ── My Lists helpers ─────────────────────────────────────────────────────────
 
@@ -332,6 +406,14 @@ export default function ListsPage({ showForm = false, onShowForm }) {
         >
           Community
           {communityLists.length > 0 && <span className="lists-tab-count">{communityLists.length}</span>}
+        </button>
+        <button
+          type="button"
+          className={`lists-tab ${activeTab === 'pull' ? 'lists-tab--active' : ''}`}
+          onClick={() => setActiveTab('pull')}
+        >
+          Pull List
+          {pullItems.length > 0 && <span className="lists-tab-count">{pullItems.length}</span>}
         </button>
       </div>
 
@@ -705,6 +787,98 @@ export default function ListsPage({ showForm = false, onShowForm }) {
                 Load more lists
               </button>
             </div>
+          )}
+        </>
+      )}
+
+      {/* ══════════════════════════ PULL LIST TAB ══════════════════════════ */}
+      {activeTab === 'pull' && (
+        <>
+          <div className="pull-header fade-up">
+            <div>
+              <h2 className="pull-title">Pull List</h2>
+              <p className="pull-subtitle">Comics you want to read next — check them off as you go.</p>
+            </div>
+            <span className="badge badge-accent">{pullItems.filter((i) => !i.completed).length} to read</span>
+          </div>
+
+          {/* Search to add */}
+          <div className="card pull-add-wrap fade-up">
+            <div className="pull-search-row">
+              <div className="rl-search-field-wrap">
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Search for a comic to add…"
+                  value={pullSearch}
+                  onChange={(e) => setPullSearch(e.target.value)}
+                  autoComplete="off"
+                />
+                {(pullSuggestions.length > 0 || pullSearchLoading) && (
+                  <ul className="rl-suggestions">
+                    {pullSearchLoading && (
+                      <li className="rl-suggestion-item rl-suggestion-loading">Searching…</li>
+                    )}
+                    {pullSuggestions.map((s) => (
+                      <li key={s.id}>
+                        <button
+                          type="button"
+                          className="rl-suggestion-item"
+                          onClick={() => addPullItem(s)}
+                          disabled={pullAdding}
+                        >
+                          {s.coverUrl && <img src={s.coverUrl} alt="" className="rl-suggestion-thumb" />}
+                          {s.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Pull list items */}
+          {pullItems.length === 0 ? (
+            <div className="empty-state fade-up">
+              <div className="empty-icon">📋</div>
+              <p>Your pull list is empty. Search for comics above to add them.</p>
+            </div>
+          ) : (
+            <ul className="pull-list fade-up">
+              {pullItems.map((item) => (
+                <li key={item.id} className={`pull-item card ${item.completed ? 'pull-item--done' : ''}`}>
+                  {item.coverUrl && (
+                    <div className="pull-item__cover">
+                      <img src={item.coverUrl} alt={item.comicTitle} loading="lazy" />
+                    </div>
+                  )}
+                  <div className="pull-item__body">
+                    <p className="pull-item__title" style={item.completed ? { textDecoration: 'line-through', opacity: 0.5 } : {}}>
+                      {item.comicTitle}
+                      {item.issueNumber && <span className="pull-item__issue"> #{item.issueNumber}</span>}
+                    </p>
+                    {item.note && <p className="pull-item__note">{item.note}</p>}
+                  </div>
+                  <div className="pull-item__actions">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(item.completed)}
+                      onChange={() => togglePullItem(item)}
+                      disabled={togglingPull[item.id]}
+                      aria-label={item.completed ? 'Mark as unread' : 'Mark as read'}
+                      className="pull-item__check"
+                    />
+                    <button
+                      type="button"
+                      className="pull-item__remove"
+                      onClick={() => removePullItem(item.id)}
+                      aria-label="Remove from pull list"
+                    >✕</button>
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
         </>
       )}

@@ -2690,3 +2690,40 @@ export const saveProfile = async (uid, { displayName, bio }) => {
     }
   }
 };
+
+// ── Pull List ─────────────────────────────────────────────────────────────────
+
+export const subscribeToPullList = (uid, callback) => {
+  if (!uid || !isFirebaseEnabled) { callback([]); return () => {}; }
+  const q = query(
+    collection(db, 'pullList', uid, 'items'),
+    orderBy('addedAt', 'desc')
+  );
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, () => callback([]));
+};
+
+export const addToPullList = async (uid, item) => {
+  if (!uid || !isFirebaseEnabled) return;
+  const ref = doc(collection(db, 'pullList', uid, 'items'));
+  await setDoc(ref, {
+    comicTitle: String(item.comicTitle || '').trim(),
+    issueNumber: String(item.issueNumber || '').trim(),
+    coverUrl: String(item.coverUrl || '').trim(),
+    note: String(item.note || '').trim(),
+    completed: false,
+    addedAt: serverTimestamp(),
+  });
+  return ref.id;
+};
+
+export const removeFromPullList = async (uid, itemId) => {
+  if (!uid || !itemId || !isFirebaseEnabled) return;
+  await deleteDoc(doc(db, 'pullList', uid, 'items', itemId));
+};
+
+export const togglePullListItem = async (uid, itemId, completed) => {
+  if (!uid || !itemId || !isFirebaseEnabled) return;
+  await updateDoc(doc(db, 'pullList', uid, 'items', itemId), { completed: Boolean(completed) });
+};
