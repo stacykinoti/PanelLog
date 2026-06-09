@@ -92,7 +92,7 @@ export default function UserProfilePage() {
       setFollowers(followersList.length);
       setFollowingCount(followingList.length);
       setFavoriteComics(
-        Array.isArray(profileData?.favoriteComics) ? profileData.favoriteComics.slice(0, 5) : []
+        Array.isArray(profileData?.favoriteComics) ? profileData.favoriteComics.slice(0, 4) : []
       );
 
       if (currentUser && !isOwnProfile) {
@@ -154,7 +154,7 @@ export default function UserProfilePage() {
   };
 
   const pickComic = async (item) => {
-    const newFavs = [...favoriteComics, { comicTitle: item.title, coverUrl: item.coverUrl || '' }].slice(0, 5);
+    const newFavs = [...favoriteComics, { comicTitle: item.title, coverUrl: item.coverUrl || '' }].slice(0, 4);
     setFavoriteComics(newFavs);
     closePicker();
     setSavingFavorites(true);
@@ -465,14 +465,54 @@ export default function UserProfilePage() {
         <div className="alert alert-error" style={{ marginTop: '1rem' }}>{deleteError}</div>
       )}
 
+      {/* ── Top Four ── */}
+      {(favoriteComics.length > 0 || isOwnProfile) && (
+        <section className="top-four-section">
+          <div className="top-four-header">
+            <span className="top-four-label">Top Four</span>
+            {savingFavorites && <span className="fav-saving-hint">Saving…</span>}
+          </div>
+          <div className="top-four-grid">
+            {Array.from({ length: 4 }).map((_, i) => {
+              const item = favoriteComics[i];
+              if (item) {
+                return (
+                  <div key={i} className="fav-slot fav-slot--filled">
+                    {item.coverUrl
+                      ? <img src={item.coverUrl} alt={item.comicTitle} className="fav-slot__cover" loading="lazy" />
+                      : <div className="fav-slot__ph"><span>{item.comicTitle[0]?.toUpperCase()}</span></div>
+                    }
+                    <div className="fav-slot__overlay">
+                      <p className="fav-slot__title">{item.comicTitle}</p>
+                    </div>
+                    {isOwnProfile && (
+                      <button type="button" className="fav-slot__remove" onClick={() => removeFavorite(i)} aria-label={`Remove ${item.comicTitle}`}>✕</button>
+                    )}
+                  </div>
+                );
+              }
+              return (
+                <div
+                  key={i}
+                  className={`fav-slot${isOwnProfile ? ' fav-slot--empty' : ' fav-slot--ghost'}`}
+                  onClick={isOwnProfile ? () => openPicker(i) : undefined}
+                  role={isOwnProfile ? 'button' : undefined}
+                  tabIndex={isOwnProfile ? 0 : undefined}
+                  title={isOwnProfile ? 'Add a favourite comic' : undefined}
+                  onKeyDown={isOwnProfile ? (e) => e.key === 'Enter' && openPicker(i) : undefined}
+                >
+                  <div className="fav-slot__ph">
+                    {isOwnProfile && <span className="fav-slot__add">+</span>}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* ── Tab Navigation ── */}
       <nav className="profile-tabs-nav">
-        <button
-          className={`profile-tab ${activeTab === 'favorite' ? 'active' : ''}`}
-          onClick={() => setActiveTab('favorite')}
-        >
-          ⭐ Favourites
-        </button>
         <button
           className={`profile-tab ${activeTab === 'readLists' ? 'active' : ''}`}
           onClick={() => setActiveTab('readLists')}
@@ -498,64 +538,6 @@ export default function UserProfilePage() {
 
       {/* ── Tab Content ── */}
       <div className="profile-tabs-content">
-        {/* Favourites Tab */}
-        {activeTab === 'favorite' && (
-          <section className="card profile-favorite-comic">
-            <div className="fav-section-head">
-              <p className="fav-section-label">Favourite Comics</p>
-              {savingFavorites && <span className="fav-saving-hint">Saving…</span>}
-            </div>
-
-            <div className="fav-grid">
-              {Array.from({ length: 5 }).map((_, i) => {
-                const item = favoriteComics[i];
-                if (item) {
-                  return (
-                    <div key={i} className="fav-slot fav-slot--filled">
-                      {item.coverUrl
-                        ? <img src={item.coverUrl} alt={item.comicTitle} className="fav-slot__cover" loading="lazy" />
-                        : <div className="fav-slot__ph"><span>{item.comicTitle[0]?.toUpperCase()}</span></div>
-                      }
-                      <div className="fav-slot__overlay">
-                        <p className="fav-slot__title">{item.comicTitle}</p>
-                      </div>
-                      {isOwnProfile && (
-                        <button
-                          type="button"
-                          className="fav-slot__remove"
-                          onClick={() => removeFavorite(i)}
-                          aria-label={`Remove ${item.comicTitle}`}
-                        >✕</button>
-                      )}
-                    </div>
-                  );
-                }
-                return (
-                  <div
-                    key={i}
-                    className={`fav-slot${isOwnProfile ? ' fav-slot--empty' : ' fav-slot--ghost'}`}
-                    onClick={isOwnProfile && favoriteComics.length <= i ? () => openPicker(i) : undefined}
-                    role={isOwnProfile && favoriteComics.length <= i ? 'button' : undefined}
-                    tabIndex={isOwnProfile && favoriteComics.length <= i ? 0 : undefined}
-                    title={isOwnProfile ? 'Add a favourite comic' : undefined}
-                    onKeyDown={isOwnProfile && favoriteComics.length <= i
-                      ? (e) => e.key === 'Enter' && openPicker(i)
-                      : undefined}
-                  >
-                    <div className="fav-slot__ph">
-                      {isOwnProfile && favoriteComics.length <= i && <span className="fav-slot__add">+</span>}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {favoriteComics.length === 0 && !isOwnProfile && (
-              <p className="fav-empty-hint">{displayName} hasn't set any favourite comics yet.</p>
-            )}
-          </section>
-        )}
-
         {/* Read Lists Tab */}
         {activeTab === 'readLists' && (
           <section className="card profile-public-block">

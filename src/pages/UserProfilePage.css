@@ -111,6 +111,32 @@
   vertical-align: middle;
 }
 
+/* ── Top Four (always-visible below header) ── */
+.top-four-section {
+  margin-bottom: 1.5rem;
+}
+
+.top-four-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
+}
+
+.top-four-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--clr-muted);
+}
+
+.top-four-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6rem;
+}
+
 .profile-favorite-comic {
   margin-bottom: 1rem;
 }
@@ -696,7 +722,8 @@
 }
 
 @media (max-width: 480px) {
-  .fav-grid {
+  .fav-grid,
+  .top-four-grid {
     gap: 0.35rem;
   }
   .fav-slot__title {
