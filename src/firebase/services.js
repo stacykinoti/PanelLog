@@ -2728,6 +2728,47 @@ export const togglePullListItem = async (uid, itemId, completed) => {
   await updateDoc(doc(db, 'pullList', uid, 'items', itemId), { completed: Boolean(completed) });
 };
 
+// ── Journal comments ──────────────────────────────────────────────────────────
+
+export const addJournalComment = async (journalId, uid, displayName, text) => {
+  if (!journalId || !uid || !text?.trim() || !isFirebaseEnabled) return;
+  ensureFirebaseWriteReady('addJournalComment');
+  const ref = doc(collection(db, 'journals', journalId, 'comments'));
+  await setDoc(ref, {
+    uid,
+    displayName: String(displayName || 'Reader'),
+    text: String(text).trim().slice(0, 500),
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+};
+
+export const subscribeToJournalComments = (journalId, callback) => {
+  if (!journalId || !isFirebaseEnabled) { callback([]); return () => {}; }
+  const q = query(
+    collection(db, 'journals', journalId, 'comments'),
+    orderBy('createdAt', 'asc')
+  );
+  return onSnapshot(q, (snap) => {
+    callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
+  }, () => callback([]));
+};
+
+export const deleteJournalComment = async (journalId, commentId) => {
+  if (!journalId || !commentId || !isFirebaseEnabled) return;
+  await deleteDoc(doc(db, 'journals', journalId, 'comments', commentId));
+};
+
+export const getJournalCommentCount = async (journalId) => {
+  if (!journalId || !isFirebaseEnabled) return 0;
+  try {
+    const snap = await getDocs(collection(db, 'journals', journalId, 'comments'));
+    return snap.size;
+  } catch {
+    return 0;
+  }
+};
+
 // ── Comic detail ──────────────────────────────────────────────────────────────
 
 export const getCommunityLogsForTitle = async (comicTitle, limitCount = 20) => {

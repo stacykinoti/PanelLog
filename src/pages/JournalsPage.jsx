@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/useAuth';
 import {
@@ -6,6 +6,9 @@ import {
   getFirestoreErrorMessage,
   getPublicJournals,
   updateJournalEntry,
+  addJournalComment,
+  deleteJournalComment,
+  subscribeToJournalComments,
 } from '../firebase/services';
 import './JournalsPage.css';
 
@@ -53,6 +56,13 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
   const [error, setError] = useState('');
   const [expandedEntries, setExpandedEntries] = useState({});
   const [communityVisibleCount, setCommunityVisibleCount] = useState(JOURNAL_PAGE_SIZE);
+
+  // ── Comments state ──────────────────────────────────────────────────────────
+  const [openComments, setOpenComments]   = useState({});   // journalId → bool
+  const [comments, setComments]           = useState({});   // journalId → Comment[]
+  const [commentText, setCommentText]     = useState({});   // journalId → string
+  const [submittingComment, setSubmittingComment] = useState({});
+  const commentSubsRef = useRef({});  // track active subscriptions
 
   useEffect(() => {
     let active = true;
@@ -170,6 +180,44 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
       ...prev,
       [entryKey]: !prev[entryKey],
     }));
+  };
+
+  const toggleComments = (journalId) => {
+    setOpenComments((prev) => {
+      const next = !prev[journalId];
+      if (next && !commentSubsRef.current[journalId]) {
+        commentSubsRef.current[journalId] = subscribeToJournalComments(journalId, (rows) => {
+          setComments((c) => ({ ...c, [journalId]: rows }));
+        });
+      }
+      return { ...prev, [journalId]: next };
+    });
+  };
+
+  const submitComment = async (journalId) => {
+    const text = (commentText[journalId] || '').trim();
+    if (!text || !currentUser) return;
+    setSubmittingComment((s) => ({ ...s, [journalId]: true }));
+    try {
+      await addJournalComment(journalId, currentUser.uid, currentUser.displayName || 'Reader', text);
+      setCommentText((t) => ({ ...t, [journalId]: '' }));
+    } catch { /* silent */ }
+    finally { setSubmittingComment((s) => ({ ...s, [journalId]: false })); }
+  };
+
+  const removeComment = async (journalId, commentId) => {
+    try { await deleteJournalComment(journalId, commentId); } catch { /* silent */ }
+  };
+
+  const timeAgo = (value) => {
+    if (!value) return '';
+    const d = typeof value?.toDate === 'function' ? value.toDate() : new Date(value);
+    if (Number.isNaN(d.getTime())) return '';
+    const diff = Math.floor((Date.now() - d.getTime()) / 1000);
+    if (diff < 60)    return 'just now';
+    if (diff < 3600)  return `${Math.floor(diff / 60)}m ago`;
+    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+    return `${Math.floor(diff / 86400)}d ago`;
   };
 
   const renderJournalBody = (entry, entryKey) => {
@@ -342,6 +390,75 @@ export default function JournalsPage({ showEditor = false, onShowEditor }) {
                       </div>
                       {renderJournalBody(entry, entryKey)}
                     </div>
+                  </div>
+
+                  {/* ── Comments ── */}
+                  <div className="journal-comments-section">
+                    <button
+                      type="button"
+                      className="journal-comments-toggle"
+                      onClick={() => toggleComments(entry.id)}
+                    >
+                      💬 {(comments[entry.id] || []).length > 0
+                        ? `${(comments[entry.id] || []).length} comment${(comments[entry.id] || []).length !== 1 ? 's' : ''}`
+                        : openComments[entry.id] ? 'Hide comments' : 'Add a comment'}
+                    </button>
+
+                    {openComments[entry.id] && (
+                      <div className="journal-comments-body">
+                        {(comments[entry.id] || []).map((c) => (
+                          <div key={c.id} className="journal-comment">
+                            <div
+                              className="journal-comment__avatar"
+                              style={{ background: `hsl(${Math.abs(String(c.displayName || 'R').charCodeAt(0) * 7) % 360}, 65%, 50%)` }}
+                            >
+                              {String(c.displayName || 'R')[0].toUpperCase()}
+                            </div>
+                            <div className="journal-comment__body">
+                              <div className="journal-comment__meta">
+                                <span className="journal-comment__name">{c.displayName}</span>
+                                <span className="journal-comment__time">{timeAgo(c.createdAt)}</span>
+                                {currentUser?.uid === c.uid && (
+                                  <button
+                                    type="button"
+                                    className="journal-comment__delete"
+                                    onClick={() => removeComment(entry.id, c.id)}
+                                    aria-label="Delete comment"
+                                  >✕</button>
+                                )}
+                              </div>
+                              <p className="journal-comment__text">{c.text}</p>
+                            </div>
+                          </div>
+                        ))}
+
+                        {currentUser ? (
+                          <div className="journal-comment-input-row">
+                            <input
+                              type="text"
+                              className="form-control journal-comment-input"
+                              placeholder="Write a comment…"
+                              value={commentText[entry.id] || ''}
+                              onChange={(e) => setCommentText((t) => ({ ...t, [entry.id]: e.target.value }))}
+                              onKeyDown={(e) => { if (e.key === 'Enter') submitComment(entry.id); }}
+                              maxLength={500}
+                            />
+                            <button
+                              type="button"
+                              className="btn btn-primary btn-sm"
+                              onClick={() => submitComment(entry.id)}
+                              disabled={submittingComment[entry.id] || !(commentText[entry.id] || '').trim()}
+                            >
+                              {submittingComment[entry.id] ? '…' : 'Post'}
+                            </button>
+                          </div>
+                        ) : (
+                          <p className="journal-comment-login-hint">
+                            <Link to="/login">Sign in</Link> to leave a comment.
+                          </p>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </article>
               );
