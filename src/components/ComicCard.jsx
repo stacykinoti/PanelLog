@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import StarRating from './StarRating';
 import './ComicCard.css';
 
@@ -134,7 +135,12 @@ export default function ComicCard({ entry, onDelete, onEdit, onOpen, variant }) 
           {issueNumber && (
             <span className="comic-card__issue-badge">#{issueNumber}</span>
           )}
-          <h3 className="comic-card__title">{comicTitle || 'Untitled'}</h3>
+          <h3 className="comic-card__title">
+            {comicTitle
+              ? <Link to={`/comic/${encodeURIComponent(comicTitle)}`} className="comic-card__title-link" onClick={(e) => e.stopPropagation()}>{comicTitle}</Link>
+              : 'Untitled'
+            }
+          </h3>
         </div>
       </div>
 

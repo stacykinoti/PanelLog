@@ -2727,3 +2727,24 @@ export const togglePullListItem = async (uid, itemId, completed) => {
   if (!uid || !itemId || !isFirebaseEnabled) return;
   await updateDoc(doc(db, 'pullList', uid, 'items', itemId), { completed: Boolean(completed) });
 };
+
+// ── Comic detail ──────────────────────────────────────────────────────────────
+
+export const getCommunityLogsForTitle = async (comicTitle, limitCount = 20) => {
+  if (!comicTitle || !isFirebaseEnabled) return [];
+  const title = String(comicTitle).trim().toLowerCase();
+  const q = query(
+    collection(db, 'activityFeed'),
+    where('type', '==', 'log'),
+    orderBy('createdAt', 'desc'),
+    limit(limitCount)
+  );
+  try {
+    const snap = await getDocs(q);
+    return snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((d) => String(d.comicTitle || '').trim().toLowerCase() === title);
+  } catch {
+    return [];
+  }
+};

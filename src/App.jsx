@@ -23,6 +23,7 @@ import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { backfillUserLogsToActivityFeed } from './firebase/services';
 import { useTheme } from './context/useTheme';
 import StatsPage from './pages/StatsPage';
+import ComicDetailPage from './pages/ComicDetailPage';
 
 function RootRedirect() {
   const { currentUser } = useAuth();
@@ -160,6 +161,15 @@ export default function App() {
           element={(
             <ProtectedRoute>
               <StatsPage />
+            </ProtectedRoute>
+          )}
+        />
+
+        <Route
+          path="/comic/:title"
+          element={(
+            <ProtectedRoute>
+              <ComicDetailPage onQuickLog={(draft) => openQuickLog(draft)} />
             </ProtectedRoute>
           )}
         />
